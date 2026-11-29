@@ -3,17 +3,17 @@
   "sources": [
     {
       "branch": "main",
-      "commit_date": "2026-11-27T15:33:36Z",
+      "commit_date": "2026-11-29T16:29:51Z",
       "purpose": "Master, Golden e policy",
       "repository": "riccardopinato/App-Factory-Core",
-      "sha": "072f8101fcd2974ecc4c6d3c610c231ad56240e0"
+      "sha": "faefbd1df4408835d687340f24cce49dedb252a8"
     },
     {
       "branch": "main",
-      "commit_date": "2026-11-27T08:27:43Z",
+      "commit_date": "2026-11-29T16:30:41Z",
       "purpose": "Idee, capability e donor",
       "repository": "riccardopinato/Idee-app-Archivi-riferimenti",
-      "sha": "559a13508558948ce57e91fe14df492328bdeb0d"
+      "sha": "dc4a999e9b69360d77869ac2afd160fc37db7a92"
     }
   ]
 }
