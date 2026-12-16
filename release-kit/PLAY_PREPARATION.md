@@ -6,7 +6,8 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Modello commerciale: app paid-upfront senza Play Billing nel pacchetto, prezzo EUR 4.99 da confermare in Play prima della prima pubblicazione.
 - [ ] Manifest include FOREGROUND_SERVICE_SPECIAL_USE e CAMERA: descrivere avvio consapevole, scopo, stop, notifica e produrre video FGS reale.
 - [ ] Allarme/sensori: non promettere protezione antifurto garantita, background permanente o funzionalità OEM non testate.
-- [ ] README menziona versionCode 4 ma app/build.gradle.kts dichiara 5; riconciliare identificazione e firma nel candidate finale.
+- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 5. Il code 4 resta storico.
+- [ ] Verificare identità, firma persistente e SHA dell'esatto candidato APK/AAB; nessun gate di firma chiuso da questa correzione.
 
 ## Standard comune per app monetizzabili
 - [ ] Identità legale Play, merchant/pagamenti, VAT/fisco/partita IVA da verificare con professionista; status trader e supporto.
@@ -18,3 +19,8 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Device QA, install da Play, revisori e supporto post-release; autorizzazione esplicita dell'owner prima del rilascio.
 
 Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_sync":false,"foreground_service":true,"sensitive_permissions":true}. Link legali null; nessun PASS.
+
+## Quick Launch — 15/12/2026
+
+Factory baseline: `App-Factory-Core@d6b081c3ba374a580bd25248e6e9efe72f5a318f` (v27 ACTIVE / Golden Index v32).
+Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/48975040981). Artifact DEX source-only non equivale a candidato firmato. Restano aperti: identità/firmatario candidato, prove sensori e falso allarme su device (schermo spento, stop, riavvio dove previsto), FGS/camera e video reale, privacy HTTPS/in-app, Data Safety, listing/assets, prezzo confermato dal titolare, Play test e GO. Nessuna modifica runtime o promozione dei gate.
