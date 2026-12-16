@@ -234,6 +234,6 @@ private fun phaseTitle(
         AlarmPhase.CALIBRATING -> "Calibrazione"
         AlarmPhase.ARMED -> "Protezione attiva"
         AlarmPhase.TRIGGERED -> "Movimento rilevato"
-        AlarmPhase.OUTPUT_LOST -> "Avvisi non disponibili"
+        AlarmPhase.OUTPUT_LOST -> "Monitoraggio interrotto"
         AlarmPhase.ERROR -> "Errore"
     }

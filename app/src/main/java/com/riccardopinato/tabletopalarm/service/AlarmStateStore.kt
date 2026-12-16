@@ -36,11 +36,11 @@ object AlarmStateStore {
         _state.value = value
     }
 
-    fun outputLost() {
+    fun outputLost(reason: String = "Protezione non confermata.") {
         update(
             AlarmRuntimeState(
                 phase = AlarmPhase.OUTPUT_LOST,
-                message = "Monitoraggio interrotto. Nessun avviso disponibile. Sblocca e controlla le uscite."
+                message = "$reason Sblocca prima di riattivare."
             )
         )
     }

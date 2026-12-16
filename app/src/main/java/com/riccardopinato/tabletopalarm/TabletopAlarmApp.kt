@@ -13,10 +13,11 @@ class TabletopAlarmApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(applicationContext)
-        // The FGS stops when the last output is lost. Keep the existing unlock
-        // requirement even if Android subsequently recreates the process.
-        if (container.sessionStateRepository.read()?.phase == AlarmPhase.OUTPUT_LOST) {
-            AlarmStateStore.outputLost()
+        // A persisted session is not proof of running monitoring. Until a sticky
+        // service actually restores it, allow unlock but never a second arm.
+        when (container.sessionStateRepository.read()?.phase) {
+            AlarmPhase.ARMED, AlarmPhase.TRIGGERED, AlarmPhase.OUTPUT_LOST -> AlarmStateStore.outputLost()
+            else -> Unit
         }
     }
 }

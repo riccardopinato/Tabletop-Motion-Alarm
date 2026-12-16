@@ -110,14 +110,16 @@ class AlarmForegroundService : Service() {
             )
         )
 
-        container.sessionStateRepository.savePhase(AlarmPhase.ARMING, outputMask)
-
         startAsForeground(
             phase = AlarmPhase.ARMING,
             title = "Preparazione allarme",
             text = "Appoggia il telefono e non muoverlo."
         )
 
+        if (!container.sessionStateRepository.savePhase(AlarmPhase.ARMING, outputMask)) {
+            failMonitoring(STORAGE_ERROR)
+            return
+        }
         acquireWakeLock()
 
         armingJob?.cancel()
@@ -195,7 +197,10 @@ class AlarmForegroundService : Service() {
                     )
                 )
 
-                container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)
+                if (!container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)) {
+                    failMonitoring(STORAGE_ERROR)
+                    return@launch
+                }
 
                 updateNotification(
                     AlarmPhase.CALIBRATING,
@@ -231,6 +236,10 @@ class AlarmForegroundService : Service() {
                     if (AlarmStateStore.state.value.phase != AlarmPhase.CALIBRATING ||
                         !checkOutputs()
                     ) return@calibrated
+                    if (!container.sessionStateRepository.savePhase(AlarmPhase.ARMED, outputs.mask, calibration)) {
+                        failMonitoring(STORAGE_ERROR)
+                        return@calibrated
+                    }
                     unlockRequired = true
 
                     AlarmStateStore.update(
@@ -242,9 +251,6 @@ class AlarmForegroundService : Service() {
                                 "Non muovere il dispositivo."
                         )
                     )
-
-                    container.sessionStateRepository.savePhase(AlarmPhase.ARMED)
-                    container.sessionStateRepository.saveCalibration(calibration)
 
                     if (recordArmedEvent) {
                         container
@@ -276,6 +282,10 @@ class AlarmForegroundService : Service() {
         motionDetector = detector
 
         if (!detector.start()) {
+            if (unlockRequired) {
+                failMonitoring("Accelerometro non disponibile.")
+                return
+            }
             container
                 .eventRepository
                 .add(
@@ -332,7 +342,9 @@ class AlarmForegroundService : Service() {
             )
         )
 
-        container.sessionStateRepository.savePhase(AlarmPhase.TRIGGERED)
+        // Movement has already occurred. Keep working local alerts even if
+        // recovery cannot be committed, but never replay the old armed state.
+        val saved = container.sessionStateRepository.savePhase(AlarmPhase.TRIGGERED, outputs.mask)
 
         container
             .eventRepository
@@ -360,9 +372,11 @@ class AlarmForegroundService : Service() {
                 AlarmPhase.TRIGGERED,
             title =
                 "⚠ Movimento rilevato",
-            text =
-                "Apri l'app e autenticati " +
-                "per fermare l'allarme."
+            text = if (saved) {
+                "Apri l'app e autenticati per fermare l'allarme."
+            } else {
+                "Ripristino non disponibile. Autenticati per fermare l'allarme."
+            }
         )
 
         narrowOutputs(outputController.start(outputs))
@@ -393,14 +407,14 @@ class AlarmForegroundService : Service() {
 
     private fun narrowOutputs(next: AlarmOutputs): Boolean {
         if (!next.any) {
-            failWithoutOutputs()
+            failMonitoring(AlarmOutputs.NONE_MESSAGE)
             return false
         }
         if (next != outputs) {
             outputController.stopLost(outputs, next)
             outputs = next
             if (!container.sessionStateRepository.restrictOutputs(next.mask)) {
-                failWithoutOutputs()
+                failMonitoring(STORAGE_ERROR)
                 return false
             }
         }
@@ -420,25 +434,25 @@ class AlarmForegroundService : Service() {
         releaseWakeLock()
     }
 
-    private fun failWithoutOutputs() {
+    private fun failMonitoring(reason: String) {
         stopMonitoring()
-        container.eventRepository.add(AlarmEventType.ERROR, AlarmOutputs.NONE_MESSAGE)
-        // Losing the last output after arming must not become an unauthenticated
-        // disarm. Keep only a locked error, never a resumable armed session.
+        val sessions = container.sessionStateRepository
+        val saved = if (unlockRequired) sessions.savePhase(AlarmPhase.OUTPUT_LOST, 0) else sessions.clear()
+        val detail = if (saved) reason else STORAGE_ERROR
+        container.eventRepository.add(AlarmEventType.ERROR, detail)
+        // Interruption after arming is never an unauthenticated disarm.
         if (unlockRequired) {
-            container.sessionStateRepository.savePhase(AlarmPhase.OUTPUT_LOST, 0)
-            AlarmStateStore.outputLost()
+            AlarmStateStore.outputLost(detail)
         } else {
-            container.sessionStateRepository.clear()
             AlarmStateStore.reset()
-            Toast.makeText(this, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, detail, Toast.LENGTH_LONG).show()
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (unlockRequired) {
             // POST_NOTIFICATIONS can be revoked while the service is running.
             runCatching {
                 if (notificationManager.areNotificationsEnabled()) {
-                    updateNotification(AlarmPhase.ERROR, "Monitoraggio interrotto", AlarmOutputs.NONE_MESSAGE)
+                    updateNotification(AlarmPhase.ERROR, "Monitoraggio interrotto", detail)
                 }
             }
         }
@@ -477,7 +491,11 @@ class AlarmForegroundService : Service() {
             else -> Unit
         }
 
-        container.sessionStateRepository.clear()
+        if (!container.sessionStateRepository.clear()) {
+            // The local alarm has stopped; a stale disk session may still
+            // require authentication after restart, never claim a durable clear.
+            Toast.makeText(this, "Allarme fermato. $STORAGE_ERROR", Toast.LENGTH_LONG).show()
+        }
         AlarmStateStore.reset()
 
         ServiceCompat.stopForeground(
@@ -804,8 +822,9 @@ class AlarmForegroundService : Service() {
             )
         )
 
-        if (!unlockRequired) {
-            container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)
+        if (!unlockRequired && !container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)) {
+            failMonitoring(STORAGE_ERROR)
+            return
         }
 
         updateNotification(
@@ -825,7 +844,7 @@ class AlarmForegroundService : Service() {
         serviceScope.cancel()
 
         if (AlarmStateStore.state.value.phase != AlarmPhase.OUTPUT_LOST) {
-            AlarmStateStore.reset()
+            if (unlockRequired) AlarmStateStore.outputLost() else AlarmStateStore.reset()
         }
 
         super.onDestroy()
@@ -852,6 +871,7 @@ class AlarmForegroundService : Service() {
             "tabletop_alarm"
 
         private const val EXTRA_OUTPUTS = "allowed_outputs"
+        private const val STORAGE_ERROR = "Impossibile salvare la sessione. Controlla la memoria."
 
         fun arm(context: Context, outputMask: Int) {
             val intent =

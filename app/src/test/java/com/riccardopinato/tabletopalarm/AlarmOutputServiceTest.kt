@@ -1,6 +1,9 @@
 package com.riccardopinato.tabletopalarm
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -9,11 +12,16 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.Looper
 import android.os.VibratorManager
+import android.util.AtomicFile
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
 import com.riccardopinato.tabletopalarm.service.AlarmStateStore
+import java.io.File
 import java.time.Duration
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -28,6 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.SensorEventBuilder
 import org.robolectric.shadows.ShadowCameraCharacteristics
 import org.robolectric.shadows.ShadowSensor
+import org.robolectric.util.ReflectionHelpers
 
 /** Exercise real service commands, settings and sticky session state with synthetic sensors.
  * Android shadow calls are not evidence of audible, tactile or visible output on a phone. */
@@ -112,10 +121,8 @@ class AlarmOutputServiceTest {
     }
 
     private fun restore(prior: AlarmPhase, mask: Int? = 7) {
-        store.savePhase(prior, mask)
-        if (prior == AlarmPhase.ARMED) {
-            store.saveCalibration(MotionCalibration(0f, 0f, 9.81f, 0f))
-        }
+        val calibration = if (prior == AlarmPhase.ARMED) MotionCalibration(0f, 0f, 9.81f, 0f) else null
+        assertTrue(store.savePhase(prior, mask, calibration))
         service.onStartCommand(null, 0, 2)
         awaitSession()
     }
@@ -354,5 +361,234 @@ class AlarmOutputServiceTest {
         restore(AlarmPhase.TRIGGERED)
         assertEquals(AlarmPhase.TRIGGERED, phase)
         assertTrue(shadowOf(vibrator).isVibrating)
+    }
+
+    private val sessionPrefs get() = app.getSharedPreferences("alarm_runtime_session", Context.MODE_PRIVATE)
+
+    // Fail actual Android 35 SharedPreferences writes in this test's private sandbox:
+    // a regular file cannot act as the XML's parent. commit() still changes the RAM map.
+    private fun withoutSessionWrites(block: () -> Unit) {
+        val prefs = sessionPrefs
+        val original = ReflectionHelpers.getField<File>(prefs, "mFile")
+        val invalidParent = File.createTempFile("session", ".tmp", app.cacheDir)
+        try {
+            ReflectionHelpers.setField(prefs, "mFile", File(invalidParent, "session.xml"))
+            assertFalse(prefs.edit().putBoolean("write_probe", true).commit())
+            assertTrue(prefs.getBoolean("write_probe", false))
+            block()
+        } finally {
+            ReflectionHelpers.setField(prefs, "mFile", original)
+        }
+    }
+
+    // Exercise disk recovery, not a second read of the same failed in-memory editor.
+    // Recreate the service/container and clear process-local state. Not an OEM kill.
+    private fun restartFromDisk(sticky: Boolean = true) {
+        service.onDestroy()
+        AlarmStateStore.reset()
+        ReflectionHelpers.callInstanceMethod<Unit>(sessionPrefs, "startLoadFromDisk")
+        assertFalse(sessionPrefs.contains("write_probe"))
+        app.onCreate()
+        service = Robolectric.buildService(AlarmForegroundService::class.java).create().get()
+        if (sticky) {
+            service.onStartCommand(null, 0, 3)
+            awaitSession()
+        }
+    }
+
+    private fun disarmViaCommand() {
+        AlarmForegroundService.disarm(app)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 4)
+    }
+
+    @Test fun failedInitialSessionWriteNeverShowsArmed() {
+        configure(vibration = true)
+        withoutSessionWrites { arm(2) }
+        assertRejected()
+    }
+
+    @Test fun failedRestrictionCannotReviveWiderMaskFromDisk() {
+        flashHardware()
+        configure(vibration = true, flash = true)
+        arm(6)
+        assertEquals(6, store.read()?.outputMask)
+        withoutSessionWrites {
+            shadowOf(app).denyPermissions(Manifest.permission.CAMERA)
+            advance(5_100)
+            assertEquals(AlarmPhase.OUTPUT_LOST, phase)
+            assertStopped()
+        }
+        shadowOf(app).grantPermissions(Manifest.permission.CAMERA)
+        restartFromDisk()
+        assertLocked()
+    }
+
+    @Test fun failedLastOutputWriteCannotResurrectAlarmAfterRestart() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        repeat(5) { motion(32f) }
+        assertEquals(AlarmPhase.TRIGGERED, phase)
+        withoutSessionWrites {
+            shadowOf(vibrator).setHasVibrator(false)
+            advance(5_100)
+            assertEquals(AlarmPhase.OUTPUT_LOST, phase)
+            assertStopped()
+        }
+        shadowOf(vibrator).setHasVibrator(true)
+        restartFromDisk()
+        assertLocked()
+    }
+
+    @Test fun failedDisarmCommitCannotResumeMonitoring() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        withoutSessionWrites { disarmViaCommand() }
+        assertStopped()
+        restartFromDisk()
+        assertNotEquals(AlarmPhase.ARMED, phase)
+        assertStopped()
+    }
+
+    @Test fun restoredArmedSensorFailureRetainsUnlock() {
+        configure(vibration = true)
+        sensors.removeSensor(accelerometer)
+        restore(AlarmPhase.ARMED, 2)
+        advance(2_500)
+        assertLocked()
+        disarmViaCommand()
+        assertRejected()
+    }
+
+    @Test fun coldLaunchWithoutServiceNeverExposesANewArm() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        restartFromDisk(sticky = false)
+        assertEquals(AlarmPhase.OUTPUT_LOST, phase)
+        assertTrue(sensors.listeners.isEmpty())
+        disarmViaCommand()
+        assertRejected()
+    }
+
+    @Test fun successfulRestrictionSurvivesFreshSessionRead() {
+        flashHardware()
+        configure(vibration = true, flash = true)
+        arm(6)
+        shadowOf(app).denyPermissions(Manifest.permission.CAMERA)
+        advance(5_100)
+        shadowOf(app).grantPermissions(Manifest.permission.CAMERA)
+        restartFromDisk()
+        assertEquals(AlarmPhase.ARMED, phase)
+        assertEquals(2, store.read()?.outputMask)
+        repeat(5) { motion(32f) }
+        assertTrue(shadowOf(vibrator).isVibrating)
+        assertEquals(2, store.read()?.outputMask)
+    }
+
+    @Test fun lastAlertLostReplacesProtectionNotificationAndRemainsLocked() {
+        configure(vibration = true)
+        arm(2)
+        val manager = app.getSystemService(NotificationManager::class.java)!!
+        fun title() = shadowOf(manager).getNotification(4101)?.extras?.getString(Notification.EXTRA_TITLE)
+        assertEquals("Protezione attiva", title())
+        shadowOf(vibrator).setHasVibrator(false)
+        advance(5_100)
+        assertLocked()
+        assertNotEquals("Protezione attiva", title())
+        restartFromDisk()
+        assertLocked()
+        disarmViaCommand()
+        assertNull(title())
+        assertRejected()
+    }
+
+    @Test fun triggerWriteFailureKeepsTheLocalAlertButCannotRestoreArmed() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        withoutSessionWrites {
+            repeat(5) { motion(32f) }
+            assertEquals(AlarmPhase.TRIGGERED, phase)
+            assertTrue(shadowOf(vibrator).isVibrating)
+        }
+        restartFromDisk()
+        assertLocked()
+    }
+
+    @Test fun failureAtCalibrationCannotAdvertiseProtection() {
+        configure(vibration = true)
+        AlarmForegroundService.arm(app, 2)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+        val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        while (sensors.listeners.isEmpty()) {
+            check(System.nanoTime() < deadline)
+            advance(100)
+            Thread.yield()
+        }
+        assertEquals(AlarmPhase.CALIBRATING, phase)
+        withoutSessionWrites { repeat(40) { motion() } }
+        assertRejected()
+        restartFromDisk()
+        assertRejected()
+    }
+
+    @Test fun interruptedLockedServiceDoesNotReenableArmingOnTeardown() {
+        configure(vibration = true)
+        restore(AlarmPhase.ARMED, 2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        service.onDestroy()
+        assertEquals(AlarmPhase.OUTPUT_LOST, phase)
+        assertEquals(AlarmPhase.ARMED, store.read()?.phase)
+    }
+
+    @Test fun unwritableHistoryMustNotCrashTheLockedInterruption() {
+        configure(vibration = true)
+        restore(AlarmPhase.ARMED, 2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        val history = app.container.eventRepository
+        val failures = mutableListOf<Throwable>()
+        val invalidParent = File.createTempFile("events", ".tmp", app.cacheDir)
+        ReflectionHelpers.setField(history, "atomicFile", AtomicFile(File(invalidParent, "events.json")))
+        // Make an uncaught failure observable deterministically, without changing
+        // the global handler or replacing Android's AtomicFile writer.
+        val observer = CoroutineExceptionHandler { _, error -> failures.add(error) }
+        ReflectionHelpers.setField(history, "scope", CoroutineScope(Dispatchers.Unconfined + observer))
+        shadowOf(vibrator).setHasVibrator(false)
+        advance(5_100)
+        assertLocked()
+        assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+        assertTrue(history.events.value.isEmpty())
+    }
+
+    @Test fun interruptedGenerationCannotRestoreOrDropALock() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        // Model termination after writing the session but before completing
+        // its corresponding private confirmation, not a physical process kill.
+        File(app.noBackupFilesDir, "alarm_runtime_session.ready").writeText("incomplete")
+        restartFromDisk()
+        assertLocked()
+        disarmViaCommand()
+        assertRejected()
+    }
+
+    @Test fun lostGrantDuringTriggeredSessionDoesNotResumeAfterRegrant() {
+        flashHardware()
+        configure(vibration = true, flash = true)
+        arm(6)
+        repeat(5) { motion(32f) }
+        assertEquals(AlarmPhase.TRIGGERED, phase)
+        shadowOf(app).denyPermissions(Manifest.permission.CAMERA)
+        advance(5_100)
+        assertEquals(2, store.read()?.outputMask)
+        shadowOf(app).grantPermissions(Manifest.permission.CAMERA)
+        restartFromDisk()
+        assertEquals(AlarmPhase.TRIGGERED, phase)
+        assertTrue(shadowOf(vibrator).isVibrating)
+        assertEquals(2, store.read()?.outputMask)
+        assertFalse(shadowOf(camera).getTorchMode("0"))
     }
 }

@@ -12,23 +12,26 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.WindowRecomposerPolicy
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
-import androidx.compose.ui.platform.ViewRootForTest
-import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.descendants
+import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
+import com.riccardopinato.tabletopalarm.service.AlarmRuntimeState
 import com.riccardopinato.tabletopalarm.service.AlarmStateStore
 import java.time.Duration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.*
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.*
 
 @RunWith(RobolectricTestRunner::class)
@@ -122,6 +125,7 @@ class ArmPermissionTest {
         deniedOnlyOutputNeverStartsService()
         deniedCameraDoesNotEnableAnyOtherOutput()
         lostOutputCanStillBeUnlockedWithoutAccelerometer()
+        lockedRecoveryAcceptsOnlyTheCorrectPinEvenWithNoAccelerometer()
     }
 
     private fun noConfiguredOutputDoesNotLaunchService() {
@@ -178,6 +182,91 @@ class ArmPermissionTest {
                 click(checkNotNull(dialog.window).decorView, "Chiudi")
                 assertEquals(AlarmPhase.OUTPUT_LOST, AlarmStateStore.state.value.phase)
                 assertNull(shadowOf(app).nextStartedService)
+            } finally {
+                controller.pause().stop().destroy()
+                AlarmStateStore.reset()
+            }
+        }
+    }
+
+    private fun awaitResult(label: String, result: () -> Boolean) {
+        // DataStore does real IO; advancing the virtual clock alone cannot await it.
+        val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        while (!result()) {
+            check(System.nanoTime() < deadline) { label }
+            advance()
+            Thread.yield()
+        }
+    }
+
+    private fun hasPinError(view: View): Boolean {
+        fun find(node: SemanticsNode): Boolean =
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "PIN non corretto." } == true ||
+                node.children.any(::find)
+        return (view as ViewGroup).descendants.filterIsInstance<ViewRootForTest>()
+            .any { find(it.semanticsOwner.rootSemanticsNode) }
+    }
+
+    private fun enterPin(view: View, pin: String) {
+        fun find(node: SemanticsNode): SemanticsNode? {
+            if (node.config.contains(SemanticsActions.SetText)) return node
+            return node.children.firstNotNullOfOrNull(::find)
+        }
+        val roots = (view as ViewGroup).descendants.filterIsInstance<ViewRootForTest>()
+        val field = checkNotNull(roots.firstNotNullOfOrNull { find(it.semanticsOwner.rootSemanticsNode) })
+        assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(pin)))
+        advance()
+        click(view, "Sblocca")
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+    private fun lockedRecoveryAcceptsOnlyTheCorrectPinEvenWithNoAccelerometer() {
+        runBlocking {
+            app.container.settingsRepository.setOnboardingCompleted(true)
+            app.container.securityRepository.setPin("1234")
+        }
+        val manager = app.getSystemService(SensorManager::class.java)!!
+        manager.getSensorList(Sensor.TYPE_ACCELEROMETER).toList().forEach {
+            shadowOf(manager).removeSensor(it)
+        }
+        assertFalse(app.container.hardwareDiagnostics.snapshot().hasAccelerometer)
+        val sessions = app.container.sessionStateRepository
+        sessions.savePhase(AlarmPhase.ARMED, 2)
+        AlarmStateStore.update(AlarmRuntimeState(phase = AlarmPhase.ARMED))
+        WindowRecomposerPolicy.withFactory({ view ->
+            view.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate)
+        }) {
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                repeat(10) { advance() }
+                shadowOf(app).clearStartedServices()
+                click(controller.get().window.decorView, "DISATTIVA")
+                val dialog = checkNotNull(ShadowDialog.getLatestDialog())
+                val root = checkNotNull(dialog.window).decorView
+                enterPin(root, "55555")
+                awaitResult("No rejected PIN feedback") { hasPinError(root) }
+                assertTrue(dialog.isShowing)
+                assertNull(shadowOf(app).nextStartedService)
+                // Losing the last output while the dialog is open must not
+                // prevent authentication and must never disarm on its own.
+                sessions.savePhase(AlarmPhase.OUTPUT_LOST, 0)
+                AlarmStateStore.outputLost()
+                advance()
+                assertNull(shadowOf(app).nextStartedService)
+                enterPin(root, "1234")
+                awaitResult("Successful PIN did not request disarm") {
+                    shadowOf(app).peekNextStartedService() != null
+                }
+                val intent = checkNotNull(shadowOf(app).nextStartedService)
+                val service = Robolectric.buildService(AlarmForegroundService::class.java).create().get()
+                try {
+                    service.onStartCommand(intent, 0, 1)
+                    assertTrue(shadowOf(service).isStoppedBySelf)
+                    assertNull(sessions.read())
+                    assertEquals(AlarmPhase.DISARMED, AlarmStateStore.state.value.phase)
+                } finally {
+                    service.onDestroy()
+                }
             } finally {
                 controller.pause().stop().destroy()
                 AlarmStateStore.reset()
