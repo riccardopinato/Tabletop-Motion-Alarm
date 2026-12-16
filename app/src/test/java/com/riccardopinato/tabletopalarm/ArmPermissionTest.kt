@@ -121,6 +121,7 @@ class ArmPermissionTest {
         unavailableFlashDoesNotPromptForCamera()
         deniedOnlyOutputNeverStartsService()
         deniedCameraDoesNotEnableAnyOtherOutput()
+        lostOutputCanStillBeUnlockedWithoutAccelerometer()
     }
 
     private fun noConfiguredOutputDoesNotLaunchService() {
@@ -153,6 +154,34 @@ class ArmPermissionTest {
             assertFalse(ShadowDialog.getLatestDialog()?.isShowing == true)
             val intent = checkNotNull(shadowOf(app).nextStartedService)
             assertEquals(2, intent.getIntExtra("allowed_outputs", -1))
+        }
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+    private fun lostOutputCanStillBeUnlockedWithoutAccelerometer() {
+        val manager = app.getSystemService(SensorManager::class.java)!!
+        manager.getSensorList(Sensor.TYPE_ACCELEROMETER).toList().forEach {
+            shadowOf(manager).removeSensor(it)
+        }
+        assertFalse(app.container.hardwareDiagnostics.snapshot().hasAccelerometer)
+        AlarmStateStore.outputLost()
+        WindowRecomposerPolicy.withFactory({ view ->
+            view.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate)
+        }) {
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                repeat(10) { advance() }
+                shadowOf(app).clearStartedServices()
+                click(controller.get().window.decorView, "SBLOCCA E DISATTIVA")
+                val dialog = checkNotNull(ShadowDialog.getLatestDialog())
+                assertTrue(dialog.isShowing)
+                click(checkNotNull(dialog.window).decorView, "Chiudi")
+                assertEquals(AlarmPhase.OUTPUT_LOST, AlarmStateStore.state.value.phase)
+                assertNull(shadowOf(app).nextStartedService)
+            } finally {
+                controller.pause().stop().destroy()
+                AlarmStateStore.reset()
+            }
         }
     }
 }

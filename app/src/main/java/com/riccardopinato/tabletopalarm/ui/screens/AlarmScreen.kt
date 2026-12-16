@@ -196,7 +196,8 @@ fun AlarmScreen(
 
         UtilityPrimaryAction(
             label = actionLabel(runtime),
-            enabled = hardware.hasAccelerometer,
+            // Recovering a locked error must not depend on sensor enumeration.
+            enabled = hardware.hasAccelerometer || runtime.phase == AlarmPhase.OUTPUT_LOST,
             destructive = runtime.phase == AlarmPhase.TRIGGERED,
             onClick = {
                 when (runtime.phase) {
