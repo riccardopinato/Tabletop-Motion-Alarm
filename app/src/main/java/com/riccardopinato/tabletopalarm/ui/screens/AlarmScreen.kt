@@ -3,6 +3,7 @@ package com.riccardopinato.tabletopalarm.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.riccardopinato.tabletopalarm.data.SecurityRepository
 import com.riccardopinato.tabletopalarm.data.SettingsRepository
+import com.riccardopinato.tabletopalarm.hardware.AlarmOutputs
+import com.riccardopinato.tabletopalarm.hardware.HardwareDiagnostics
 import com.riccardopinato.tabletopalarm.hardware.HardwareSnapshot
 import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.model.Sensitivity
@@ -50,6 +53,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AlarmScreen(
+    diagnostics: HardwareDiagnostics,
     settingsRepository: SettingsRepository,
     securityRepository: SecurityRepository,
     hardware: HardwareSnapshot,
@@ -72,16 +76,28 @@ fun AlarmScreen(
     var showSetPin by remember { mutableStateOf(false) }
     var showPermissionInfo by remember { mutableStateOf(false) }
 
+    fun armIfAvailable(cameraRefused: Boolean = false) {
+        val selected = AlarmOutputs.selected(settings)
+        val outputs = diagnostics.availableOutputs(
+            selected.copy(flash = selected.flash && !cameraRefused)
+        )
+        if (outputs.any) {
+            AlarmForegroundService.arm(context, outputs.mask)
+        } else {
+            Toast.makeText(context, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
+        }
+    }
+
     val permissionLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestMultiplePermissions()
-        ) {
-            AlarmForegroundService.arm(context)
+        ) { result ->
+            armIfAvailable(cameraRefused = result[Manifest.permission.CAMERA] == false)
         }
 
     fun missingPermissions(): List<String> = buildList {
         if (
-            settings.flashEnabled &&
+            hardware.hasFlash && settings.flashEnabled &&
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.CAMERA
@@ -109,10 +125,13 @@ fun AlarmScreen(
 
         val missing = missingPermissions()
 
-        if (missing.isEmpty()) {
-            AlarmForegroundService.arm(context)
-        } else {
+        val canRequestFlash = Manifest.permission.CAMERA in missing
+        if (missing.isNotEmpty() &&
+            (canRequestFlash || diagnostics.availableOutputs(AlarmOutputs.selected(settings)).any)
+        ) {
             showPermissionInfo = true
+        } else {
+            armIfAvailable()
         }
     }
 
@@ -183,11 +202,15 @@ fun AlarmScreen(
                 when (runtime.phase) {
                     AlarmPhase.DISARMED -> requestArm()
 
+                    AlarmPhase.CALIBRATING ->
+                        if (runtime.restoringLockedSession) onRequestDisarm()
+                        else AlarmForegroundService.disarm(context)
+
                     AlarmPhase.ARMING,
-                    AlarmPhase.CALIBRATING,
                     AlarmPhase.ERROR ->
                         AlarmForegroundService.disarm(context)
 
+                    AlarmPhase.OUTPUT_LOST,
                     AlarmPhase.ARMED,
                     AlarmPhase.TRIGGERED ->
                         onRequestDisarm()
@@ -332,8 +355,10 @@ private fun actionLabel(
     when (runtime.phase) {
         AlarmPhase.DISARMED -> "ATTIVA ALLARME"
         AlarmPhase.ARMING -> "ANNULLA · ${runtime.countdownSeconds}s"
-        AlarmPhase.CALIBRATING -> "ANNULLA CALIBRAZIONE"
+        AlarmPhase.CALIBRATING ->
+            if (runtime.restoringLockedSession) "SBLOCCA E DISATTIVA" else "ANNULLA CALIBRAZIONE"
         AlarmPhase.ARMED -> "DISATTIVA"
+        AlarmPhase.OUTPUT_LOST,
         AlarmPhase.TRIGGERED -> "SBLOCCA E DISATTIVA"
         AlarmPhase.ERROR -> "CHIUDI"
     }

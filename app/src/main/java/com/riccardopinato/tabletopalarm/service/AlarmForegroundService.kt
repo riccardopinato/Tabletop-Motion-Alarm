@@ -12,12 +12,14 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.riccardopinato.tabletopalarm.MainActivity
 import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.TabletopAlarmApp
+import com.riccardopinato.tabletopalarm.hardware.AlarmOutputs
 import com.riccardopinato.tabletopalarm.model.AlarmEventType
 import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
@@ -57,16 +59,17 @@ class AlarmForegroundService : Service() {
         MotionDetector? = null
     private var wakeLock:
         PowerManager.WakeLock? = null
-    private var activeSettings:
-        AppSettings? = null
+    private var outputCheck: Job? = null
+    private var outputs = AlarmOutputs.fromMask(0)
+    private var unlockRequired = false
 
     override fun onCreate() {
         super.onCreate()
 
         outputController =
-            AlarmOutputController(
-                applicationContext
-            )
+            AlarmOutputController(applicationContext, container.hardwareDiagnostics, serviceScope) {
+                if (outputs.flash) narrowOutputs(outputs.copy(flash = false))
+            }
 
         notificationManager =
             getSystemService(
@@ -82,7 +85,7 @@ class AlarmForegroundService : Service() {
         startId: Int
     ): Int {
         when (intent?.action) {
-            ACTION_ARM -> beginArming()
+            ACTION_ARM -> beginArming(intent.getIntExtra(EXTRA_OUTPUTS, 0))
             ACTION_DISARM -> disarm()
             null -> restorePersistedSession()
         }
@@ -90,7 +93,7 @@ class AlarmForegroundService : Service() {
         return START_STICKY
     }
 
-    private fun beginArming() {
+    private fun beginArming(outputMask: Int) {
         if (
             AlarmStateStore.state
                 .value.phase !=
@@ -107,7 +110,7 @@ class AlarmForegroundService : Service() {
             )
         )
 
-        container.sessionStateRepository.savePhase(AlarmPhase.ARMING)
+        container.sessionStateRepository.savePhase(AlarmPhase.ARMING, outputMask)
 
         startAsForeground(
             phase = AlarmPhase.ARMING,
@@ -127,7 +130,7 @@ class AlarmForegroundService : Service() {
                         .settings
                         .first()
 
-                activeSettings = settings
+                if (!prepareOutputs(settings, outputMask)) return@launch
 
                 container.eventRepository.add(
                     AlarmEventType
@@ -223,8 +226,12 @@ class AlarmForegroundService : Service() {
                     settings.sensitivity,
                 initialCalibration =
                     initialCalibration,
-                onCalibrated = {
+                onCalibrated = calibrated@{
                     calibration ->
+                    if (AlarmStateStore.state.value.phase != AlarmPhase.CALIBRATING ||
+                        !checkOutputs()
+                    ) return@calibrated
+                    unlockRequired = true
 
                     AlarmStateStore.update(
                         AlarmRuntimeState(
@@ -309,8 +316,7 @@ class AlarmForegroundService : Service() {
             return
         }
 
-        val settings =
-            activeSettings ?: return
+        if (!checkOutputs()) return
 
         AlarmStateStore.update(
             AlarmRuntimeState(
@@ -359,7 +365,84 @@ class AlarmForegroundService : Service() {
                 "per fermare l'allarme."
         )
 
-        outputController.start(settings)
+        narrowOutputs(outputController.start(outputs))
+    }
+
+    private fun prepareOutputs(settings: AppSettings, mask: Int): Boolean {
+        outputs = AlarmOutputs.fromMask(mask)
+        val selected = AlarmOutputs.selected(settings).restrictTo(outputs)
+        if (!narrowOutputs(container.hardwareDiagnostics.availableOutputs(selected))) return false
+        if (outputs.flash && !outputController.watchFlash()) {
+            if (!narrowOutputs(outputs.copy(flash = false))) return false
+        }
+
+        // Detect in-session permission or volume loss without querying hardware
+        // on the hot sensor path. Activation and delivery also recheck immediately.
+        outputCheck?.cancel()
+        outputCheck = serviceScope.launch {
+            while (true) {
+                delay(5_000)
+                if (!checkOutputs()) break
+            }
+        }
+        return true
+    }
+
+    private fun checkOutputs(): Boolean =
+        narrowOutputs(container.hardwareDiagnostics.availableOutputs(outputs))
+
+    private fun narrowOutputs(next: AlarmOutputs): Boolean {
+        if (!next.any) {
+            failWithoutOutputs()
+            return false
+        }
+        if (next != outputs) {
+            outputController.stopLost(outputs, next)
+            outputs = next
+            if (!container.sessionStateRepository.restrictOutputs(next.mask)) {
+                failWithoutOutputs()
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun stopMonitoring() {
+        armingJob?.cancel()
+        armingJob = null
+        outputCheck?.cancel()
+        outputCheck = null
+        motionDetector?.stop()
+        motionDetector = null
+        outputs = AlarmOutputs.fromMask(0)
+        outputController.unwatchFlash()
+        outputController.stop()
+        releaseWakeLock()
+    }
+
+    private fun failWithoutOutputs() {
+        stopMonitoring()
+        container.eventRepository.add(AlarmEventType.ERROR, AlarmOutputs.NONE_MESSAGE)
+        // Losing the last output after arming must not become an unauthenticated
+        // disarm. Keep only a locked error, never a resumable armed session.
+        if (unlockRequired) {
+            container.sessionStateRepository.savePhase(AlarmPhase.OUTPUT_LOST, 0)
+            AlarmStateStore.outputLost()
+        } else {
+            container.sessionStateRepository.clear()
+            AlarmStateStore.reset()
+            Toast.makeText(this, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
+        }
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        if (unlockRequired) {
+            // POST_NOTIFICATIONS can be revoked while the service is running.
+            runCatching {
+                if (notificationManager.areNotificationsEnabled()) {
+                    updateNotification(AlarmPhase.ERROR, "Monitoraggio interrotto", AlarmOutputs.NONE_MESSAGE)
+                }
+            }
+        }
+        stopSelf()
     }
 
     private fun disarm() {
@@ -367,14 +450,9 @@ class AlarmForegroundService : Service() {
             AlarmStateStore.state
                 .value.phase
 
-        armingJob?.cancel()
-        armingJob = null
-
-        motionDetector?.stop()
-        motionDetector = null
-
-        outputController.stop()
-        releaseWakeLock()
+        stopMonitoring()
+        unlockRequired = false
+        notificationManager.cancel(NOTIFICATION_ID)
 
         when (previous) {
             AlarmPhase.ARMING,
@@ -387,6 +465,7 @@ class AlarmForegroundService : Service() {
                     )
 
             AlarmPhase.ARMED,
+            AlarmPhase.OUTPUT_LOST,
             AlarmPhase.TRIGGERED ->
                 container
                     .eventRepository
@@ -399,7 +478,6 @@ class AlarmForegroundService : Service() {
         }
 
         container.sessionStateRepository.clear()
-        activeSettings = null
         AlarmStateStore.reset()
 
         ServiceCompat.stopForeground(
@@ -627,6 +705,13 @@ class AlarmForegroundService : Service() {
                     return
                 }
 
+        if (persisted.phase == AlarmPhase.OUTPUT_LOST) {
+            AlarmStateStore.outputLost()
+            stopSelf()
+            return
+        }
+        unlockRequired = persisted.phase == AlarmPhase.TRIGGERED || persisted.phase == AlarmPhase.ARMED
+
         // START_STICKY recovery must enter foreground before suspend work.
         if (persisted.phase == AlarmPhase.TRIGGERED) {
             startAsForeground(
@@ -644,11 +729,18 @@ class AlarmForegroundService : Service() {
 
         acquireWakeLock()
 
-        serviceScope.launch {
+        AlarmStateStore.update(
+            AlarmRuntimeState(
+                phase = AlarmPhase.CALIBRATING,
+                message = "Verifica degli avvisi…",
+                restoringLockedSession = unlockRequired
+            )
+        )
+        armingJob = serviceScope.launch {
             val settings =
                 container.settingsRepository.settings.first()
 
-            activeSettings = settings
+            if (!prepareOutputs(settings, persisted.outputMask)) return@launch
 
             when (persisted.phase) {
                 AlarmPhase.TRIGGERED -> {
@@ -660,7 +752,7 @@ class AlarmForegroundService : Service() {
                         )
                     )
 
-                    outputController.start(settings)
+                    narrowOutputs(outputController.start(outputs))
                 }
 
                 AlarmPhase.ARMED -> {
@@ -670,7 +762,8 @@ class AlarmForegroundService : Service() {
                         AlarmStateStore.update(
                             AlarmRuntimeState(
                                 phase = AlarmPhase.CALIBRATING,
-                                message = "Ripristino protezione…"
+                                message = "Ripristino protezione…",
+                                restoringLockedSession = true
                             )
                         )
 
@@ -690,6 +783,7 @@ class AlarmForegroundService : Service() {
                 }
 
                 AlarmPhase.DISARMED,
+                AlarmPhase.OUTPUT_LOST,
                 AlarmPhase.ERROR -> {
                     container.sessionStateRepository.clear()
                     releaseWakeLock()
@@ -705,13 +799,14 @@ class AlarmForegroundService : Service() {
         AlarmStateStore.update(
             AlarmRuntimeState(
                 phase = AlarmPhase.CALIBRATING,
-                message = "Ripristino protezione e ricalibrazione…"
+                message = "Ripristino protezione e ricalibrazione…",
+                restoringLockedSession = unlockRequired
             )
         )
 
-        container.sessionStateRepository.savePhase(
-            AlarmPhase.CALIBRATING
-        )
+        if (!unlockRequired) {
+            container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)
+        }
 
         updateNotification(
             AlarmPhase.CALIBRATING,
@@ -726,17 +821,10 @@ class AlarmForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        armingJob?.cancel()
-        motionDetector?.stop()
-        outputController.stop()
-        releaseWakeLock()
+        stopMonitoring()
         serviceScope.cancel()
 
-        if (
-            AlarmStateStore.state
-                .value.phase !=
-            AlarmPhase.DISARMED
-        ) {
+        if (AlarmStateStore.state.value.phase != AlarmPhase.OUTPUT_LOST) {
             AlarmStateStore.reset()
         }
 
@@ -763,14 +851,16 @@ class AlarmForegroundService : Service() {
         private const val CHANNEL_ALARM =
             "tabletop_alarm"
 
-        fun arm(context: Context) {
+        private const val EXTRA_OUTPUTS = "allowed_outputs"
+
+        fun arm(context: Context, outputMask: Int) {
             val intent =
                 Intent(
                     context,
                     AlarmForegroundService::class.java
                 ).setAction(
                     ACTION_ARM
-                )
+                ).putExtra(EXTRA_OUTPUTS, outputMask)
 
             ContextCompat
                 .startForegroundService(

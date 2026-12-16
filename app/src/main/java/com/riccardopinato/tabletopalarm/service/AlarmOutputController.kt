@@ -4,7 +4,6 @@ package com.riccardopinato.tabletopalarm.service
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -12,71 +11,74 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.VibrationAttributes
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.content.ContextCompat
-import com.riccardopinato.tabletopalarm.model.AppSettings
+import com.riccardopinato.tabletopalarm.hardware.AlarmOutputs
+import com.riccardopinato.tabletopalarm.hardware.HardwareDiagnostics
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-class AlarmOutputController(
-    private val context: Context
+internal class AlarmOutputController(
+    private val context: Context,
+    private val diagnostics: HardwareDiagnostics,
+    private val scope: CoroutineScope,
+    private val onFlashLost: () -> Unit
 ) {
+    private var watchedFlashId: String? = null
+    private val torchCallback = object : CameraManager.TorchCallback() {
+        override fun onTorchModeUnavailable(cameraId: String) {
+            if (cameraId == watchedFlashId) onFlashLost()
+        }
+    }
 
-    private val scope =
-        CoroutineScope(
-            SupervisorJob() +
-                Dispatchers.Default
-        )
+    fun watchFlash(): Boolean {
+        val id = diagnostics.findFlashCameraId() ?: return false
+        watchedFlashId = id
+        return runCatching {
+            cameraManager.registerTorchCallback(torchCallback, Handler(Looper.getMainLooper()))
+            true
+        }.getOrDefault(false)
+    }
 
-    private val cameraManager =
-        context.getSystemService(
-            Context.CAMERA_SERVICE
-        ) as CameraManager
+    fun unwatchFlash() {
+        if (watchedFlashId == null) return
+        watchedFlashId = null
+        runCatching { cameraManager.unregisterTorchCallback(torchCallback) }
+    }
 
-    private val audioManager =
-        context.getSystemService(
-            Context.AUDIO_SERVICE
-        ) as AudioManager
+    private val cameraManager
+        get() = requireNotNull(context.getSystemService(CameraManager::class.java))
+    private val audioManager
+        get() = requireNotNull(context.getSystemService(AudioManager::class.java))
 
     private var flashJob: Job? = null
     private var audioTrack: AudioTrack? = null
     private var audioFocusRequest:
         AudioFocusRequest? = null
 
-    fun start(settings: AppSettings) {
+    fun start(outputs: AlarmOutputs): AlarmOutputs {
         stop()
-
-        if (settings.soundEnabled) {
-            startSiren()
-        }
-
-        if (settings.vibrationEnabled) {
-            startVibration()
-        }
-
-        if (settings.flashEnabled) {
-            startFlash()
-        }
+        val accepted = outputs.attempt(::startSiren, ::startVibration, ::startFlash)
+        if (!accepted.sound) stopSiren()
+        return accepted
     }
 
     fun stop() {
         stopFlash()
-        stopVibration()
+        runCatching { diagnostics.getVibrator()?.cancel() }
         stopSiren()
     }
 
-    private fun startSiren() {
-        runCatching {
+    private fun startSiren(): Boolean {
+        return runCatching {
             val attributes =
                 AudioAttributes.Builder()
                     .setUsage(
@@ -97,9 +99,7 @@ class AlarmOutputController(
                     .build()
 
             audioFocusRequest = focusRequest
-            audioManager.requestAudioFocus(
-                focusRequest
-            )
+            check(audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
 
             val samples =
                 createSirenSamples()
@@ -130,23 +130,13 @@ class AlarmOutputController(
                     )
                     .build()
 
-            track.write(
-                samples,
-                0,
-                samples.size,
-                AudioTrack.WRITE_BLOCKING
-            )
-
-            track.setLoopPoints(
-                0,
-                samples.size,
-                -1
-            )
-
-            track.setVolume(1.0f)
-            track.play()
             audioTrack = track
-        }
+            check(track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING) == samples.size)
+            check(track.setLoopPoints(0, samples.size, -1) == AudioTrack.SUCCESS)
+            check(track.setVolume(1.0f) == AudioTrack.SUCCESS)
+            track.play()
+            track.playState == AudioTrack.PLAYSTATE_PLAYING
+        }.getOrDefault(false)
     }
 
     private fun stopSiren() {
@@ -205,9 +195,9 @@ class AlarmOutputController(
         }
     }
 
-    private fun startVibration() {
-        val vibrator = getVibrator() ?: return
-        if (!vibrator.hasVibrator()) return
+    private fun startVibration(): Boolean {
+        val vibrator = diagnostics.getVibrator() ?: return false
+        if (!vibrator.hasVibrator()) return false
         val timings = longArrayOf(0,650,180,650,180)
         val amplitudes = intArrayOf(0,255,0,255,0)
         val effect = if (vibrator.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, 0) else VibrationEffect.createWaveform(timings, 0)
@@ -217,124 +207,48 @@ class AlarmOutputController(
             @Suppress("DEPRECATION")
             vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         }
+        return true
     }
 
-    private fun stopVibration() {
-        getVibrator()?.cancel()
-    }
-
-    private fun getVibrator(): Vibrator? {
-        return if (
-            Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.S
-        ) {
-            context
-                .getSystemService(
-                    VibratorManager::class.java
-                )
-                ?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(
-                Context.VIBRATOR_SERVICE
-            ) as? Vibrator
-        }
-    }
-
-    private fun startFlash() {
-        if (
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA
-            ) !=
+    private fun startFlash(): Boolean {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) !=
             PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        val cameraId =
-            findFlashCameraId() ?: return
-
+        ) return false
+        val id = watchedFlashId ?: return false
+        cameraManager.setTorchMode(id, true)
         flashJob = scope.launch {
-            while (isActive) {
-                runCatching {
-                    cameraManager.setTorchMode(
-                        cameraId,
-                        true
-                    )
+            try {
+                while (isActive) {
+                    delay(220)
+                    cameraManager.setTorchMode(id, false)
+                    delay(180)
+                    cameraManager.setTorchMode(id, true)
                 }
-
-                delay(220)
-
-                runCatching {
-                    cameraManager.setTorchMode(
-                        cameraId,
-                        false
-                    )
-                }
-
-                delay(180)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                onFlashLost()
+            } finally {
+                runCatching { cameraManager.setTorchMode(id, false) }
             }
+        }
+        return true
+    }
+
+    fun stopLost(previous: AlarmOutputs, next: AlarmOutputs) {
+        if (previous.flash && !next.flash) {
+            stopFlash()
+            unwatchFlash()
+        }
+        if (previous.sound && !next.sound) stopSiren()
+        if (previous.vibration && !next.vibration) {
+            runCatching { diagnostics.getVibrator()?.cancel() }
         }
     }
 
     private fun stopFlash() {
         flashJob?.cancel()
         flashJob = null
-
-        findFlashCameraId()?.let { id ->
-            runCatching {
-                cameraManager.setTorchMode(
-                    id,
-                    false
-                )
-            }
-        }
-    }
-
-    private fun findFlashCameraId():
-        String? {
-
-        return runCatching {
-            cameraManager
-                .cameraIdList
-                .firstOrNull { id ->
-                    val c =
-                        cameraManager
-                            .getCameraCharacteristics(
-                                id
-                            )
-
-                    val hasFlash =
-                        c.get(
-                            CameraCharacteristics
-                                .FLASH_INFO_AVAILABLE
-                        ) == true
-
-                    val facing =
-                        c.get(
-                            CameraCharacteristics
-                                .LENS_FACING
-                        )
-
-                    hasFlash &&
-                        facing ==
-                        CameraCharacteristics
-                            .LENS_FACING_BACK
-                }
-                ?: cameraManager
-                    .cameraIdList
-                    .firstOrNull { id ->
-                        cameraManager
-                            .getCameraCharacteristics(
-                                id
-                            )
-                            .get(
-                                CameraCharacteristics
-                                    .FLASH_INFO_AVAILABLE
-                            ) == true
-                    }
-        }.getOrNull()
     }
 
     private companion object {
