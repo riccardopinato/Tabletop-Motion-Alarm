@@ -1,10 +1,31 @@
-# Tabletop Motion Alarm — owner QA and FGS evidence
-Source aa176c981ad3d5706d6f06a3799c52c4342418b4, 1.0.0 (5), package com.riccardopinato.tabletopalarm. Existing QA artifact: https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253. It is INTERNAL, not a Play AAB. Check current installed package, certificate and versionCode before updating. Never remove an existing installation to resolve a signer conflict; use a separate clean QA device or stop.
+# Tabletop Motion Alarm · una sessione per collaudo, immagini e video
 
-1. On a stable surface, grant notifications, arm from the visible app, confirm notification, wait for calibration, then leave untouched. Record false alerts and phone model/version/battery settings.
-2. Screen off: after several minutes move or lift the phone. Confirm siren/vibration, and torch only where supported and granted. Stop monitoring, check the notification disappears, and confirm movement no longer signals. Repeat once with torch or notifications denied and once on the actual OEM’s default battery settings. Check process recovery separately from force-stop and reboot; do not assume restart after either.
-3. For the Play FGS specialUse video, record the actual arm action, notification, deliberate movement and visible alarm, and disarm/notification removal. Explain that protection is user initiated, not a service running continually. No simulated sensor, notification or permission claims. Film the physical device externally if needed for screen-off evidence. Avoid exposing unrelated notifications or identifiers.
-4. Capture neutral screenshots from the exact QA app: idle/main, armed, and settings or history populated only by synthetic QA events. No marketing overlays that mask UI state. Retain build and device provenance.
-5. Owner Console return: confirm legal operator/support and public privacy URL, storefront language versus actual app coverage, paid price and IARC/FGS/Data Safety answers. Confirm Play upload and signing identity, determine whether the closed-test requirement applies, and test Play-installed candidate separately. No submission authorized.
+**Stato: da eseguire.** Il [candidato INTERNAL](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253) è 1.0.0 (5), package `com.riccardopinato.tabletopalarm`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Se già presente e verificato, riusalo. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile. In caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play.
 
-Suggested release notes: First release. Arm a motion alarm for your resting phone, with configurable alerts and local event history. No app account or ads.
+## Un solo passaggio sul telefono di prova
+
+Usa un ambiente tranquillo, volume sicuro, dati sintetici e batteria OEM standard. Nascondi notifiche personali e identificativi. Niente flash in presenza di persone fotosensibili. Usa un secondo dispositivo per riprendere anche lo schermo spento. Non filmare il PIN, il volto o dati biometrici.
+
+1. **Prima delle riprese.** Annota modello, versione Android, build, impostazione batteria e autorizzazioni. Imposta un PIN temporaneo locale (4–6 cifre) in Profilo, senza mostrarlo. Verifica Diagnostica hardware, poi cattura **01-Profilo**. Scegli un avviso disponibile, ad esempio vibrazione e sirena; disattiva il flash per la prima prova. Cattura **02-Allarme** con timer e sensibilità visibili.
+2. **Inizio video.** Appoggia il telefono e mostra il tocco su **ATTIVA ALLARME**. Consenti le notifiche se richiesto. Lascia terminare conto alla rovescia e calibrazione senza toccarlo. Mostra protezione e notifica attive. Evita gesti che spostino il telefono. Se si attiva prima dello spostamento previsto, annota il falso allarme: non nasconderlo nel risultato.
+3. **Prova reale.** Spegni lo schermo senza sollevare il dispositivo. Aspetta alcuni minuti, misura l'intervallo. Sollevalo deliberatamente e annota latenza e avvisi effettivi. Torna nell'app e mostra **Movimento rilevato**. Cattura **03-Allarme-attivo** senza mascherare difetti o alterare testi.
+4. **Fine video.** Mostra **SBLOCCA E DISATTIVA**, oscura solo le credenziali, poi mostra stato inattivo, scomparsa della notifica e assenza di nuovi avvisi allo spostamento. Verifica la sequenza in **Eventi** e cattura **04-Eventi**. Se il PIN viene rifiutato, il servizio resta attivo o mancano avvisi, riporta esattamente il punto di arresto.
+5. **Negativi, fuori dal filmato.** Con solo flash e Fotocamera negata, nessun armamento se non rimane alcun avviso; con un'altra uscita disponibile, nessun flash non autorizzato. Su Android 13+ prova il rifiuto delle notifiche: il servizio può partire con uscite valide, il cassetto può non mostrare l'avviso. Verifica stato nell'app, arresto e indicazione di sistema. Prova annullamento prima della calibrazione e PIN errato seguito da quello giusto. Segna hardware assente come non testato.
+
+**Consegna unica:** 4 schermate originali, filmato, modello/Android, codice e impronta, tempi, esiti o anomalie. Per il listing telefono servono almeno 2 schermate reali, JPEG o PNG RGB senza alpha, 320–3840 px, lato lungo ≤2,3× il corto. Non forzare un rapporto diverso deformando la UI. Per i formati promozionali: 4 immagini 9:16 da almeno 1080×1920 se prodotte nativamente. [Specifiche](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
+
+Il secondo dispositivo Android per ripetibilità, la prova di interruzione/recupero nello stesso avvio, il riavvio a freddo, backup/ripristino e l'aggiornamento firmato restano separati. Una ripresa dopo interruzione non prova ripartenza dopo arresto forzato o reboot. Non imporre eccezioni batteria per far passare il primo test.
+
+## Play Console · bozza FGS in inglese
+
+Type: **specialUse** (`FOREGROUND_SERVICE_SPECIAL_USE`). [Requisiti dichiarazione](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en).
+
+- **Purpose and user initiation:** The user sets a local PIN, selects alerts and taps ATTIVA ALLARME while the app is visible. Following a countdown and calibration, the service monitors movement of the resting phone using its accelerometer and, where available, gyroscope. This is a local motion alarm, not fitness tracking, location tracking or camera streaming. No scheduled job can observe the exact moment the phone is moved.
+- **Visibility, duration and control:** The app displays protection status and posts an ongoing notification subject to system notification settings. The user can cancel setup or authenticate in the app to stop an armed or triggered alarm. The service is needed during this selected session even when the screen is off. A previous active session can be recovered after process loss on the same boot. Optional torch alerts do not capture images.
+- **If deferred:** The user would leave the phone unattended without a calibrated motion detector during the intended protection window. Earlier movement cannot be reconstructed later.
+- **If interrupted:** A movement during the gap could go undetected or an active warning could stop. Recovery cannot replace missed sensor readings.
+- **Evidence:** video URL pending. Supply a reviewer-accessible link to the real sequence above only after consent and review. No simulated recording or automatic upload.
+
+## Decisioni accorpate del titolare
+
+Confermare identità, supporto e policy pubblica; prezzo a pagamento e mercati; lingua UI rispetto alla scheda; diritti asset; accesso revisore (nessun account, PIN creato in locale); pubblico, IARC, Data Safety, FGS e video. Verificare chiavi Play, requisiti di test e successivo candidato Play separatamente. [Note di versione](PLAY_LISTING_DRAFT.md). Nessuna dichiarazione inviata.

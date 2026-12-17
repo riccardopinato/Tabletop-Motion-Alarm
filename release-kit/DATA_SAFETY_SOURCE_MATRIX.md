@@ -1,25 +1,34 @@
-# Tabletop Motion Alarm — matrice Data Safety da sorgente
+# Tabletop Motion Alarm · dati e permessi
 
-**SOURCE_ONLY_DATA_FLOW_INVENTORY / NOT APPROVED.** Codice osservato: `riccardopinato/Tabletop-Motion-Alarm@aa176c981ad3d5706d6f06a3799c52c4342418b4`. Non è il modulo Data Safety compilato, una Privacy Policy pubblicata o un'analisi del traffico della build distribuita.
+**NOT_VERIFIED lato Store.** Confronto tra sorgente `aa176c981ad3d5706d6f06a3799c52c4342418b4` e [APK/AAB INTERNAL code 5](ANDROID_RELEASE_GAPS.md); non è un'analisi di traffico né il modulo approvato. Percorsi Kotlin da `app/src/main/java/com/riccardopinato/tabletopalarm/`.
 
-| Processo / dati | Evidenza e verifica mancante |
+| Dati e finalità | Conservazione e controllo | Traccia |
+|---|---|---|
+| Accelerazione, rotazione se disponibile, soglie di movimento | Elaborazione sul telefono. Non solo RAM: valori di calibrazione e dettagli sintetici dell'evento possono essere persistiti. | sensor/MotionDetector.kt, service/AlarmForegroundService.kt |
+| Stato della sessione, fase, tempi, riferimento di avvio, baseline, rumore, uscite abilitate | SharedPreferences private e marcatore di generazione in noBackupFilesDir. Ripresa condizionata allo stesso avvio; pulizia al disarmo, possibile residuo in caso di errore di scrittura. Nessun recupero garantito dopo reboot. | data/SessionStateRepository.kt |
+| ID, orario, tipo, dettagli (anche sensibilità, rumore, accelerazione/rotazione) | events.json: fino agli ultimi 200 eventi, non 200 giorni. Eventi → Cancella. Scrittura locale best effort; log di errore generico se il salvataggio fallisce. | data/EventRepository.kt, ui/screens/EventsScreen.kt |
+| Countdown, sensibilità, uscite, scelta biometria, onboarding | DataStore settings: persistono finché modificati o rimossi, idonei a backup e trasferimento Android. La preferenza biometria non è il modello biometrico. | data/SettingsRepository.kt |
+| Verifica PIN e biometria facoltativa | DataStore security: sale e hash PBKDF2, non PIN in chiaro; sostituzione tramite Profilo. Biometria gestita da Android, l'app riceve l'esito. | data/SecurityRepository.kt, ui/TabletopAlarmRoot.kt |
+| Acquisto iniziale | Gestito da Google Play, senza registrazione proprietaria o livello di entitlement nell'app. Nessuna cancellazione dei registri Play tramite l'app. | ROADMAP.md, app/build.gradle.kts |
+
+Le due risorse XML **lette nel bundle** (`base/res/xml/backup_rules.xml`, `base/res/xml/data_extraction_rules.xml`) includono solo `datastore/settings.preferences_pb`; escludono `datastore/security.preferences_pb` ed `events.json`. La whitelist non include le preferenze di sessione. Cloud backup e device transfer hanno le stesse selezioni; `disableIfNoEncryptionCapabilities=false`: non promettere cifratura end-to-end. Controllare il comportamento di ripristino OEM e l'assenza di riarmo implicito.
+
+## Permessi effettivi
+
+I due manifest compilati contengono le stesse **9** richieste, non solo le 7 dichiarate dall'app.
+
+| Permessi | Motivo / limite |
 |---|---|
-| Sensori accelerometro/giroscopio durante allarme armato; dimostrare assenza di trasmissione e gestione in memoria. | Sensori accelerometro/giroscopio durante allarme armato; dimostrare assenza di trasmissione e gestione in memoria. |
-| Impostazioni, eventi/sessioni e sicurezza locale | Impostazioni, eventi/sessioni e sicurezza locale: ispezionare DataStore e retention e backup di sistema. |
-| CAMERA e USE_BIOMETRIC sono dichiarati nel manifest | CAMERA e USE_BIOMETRIC sono dichiarati nel manifest: verificare funzionalità effettiva, disclosure e dati elaborati. |
+| FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE, WAKE_LOCK | Servizio non esportato, specialUse, stopWithTask=false e wake lock parziale per la sessione scelta. Verificare avvio, arresto e batteria. |
+| POST_NOTIFICATIONS | Stato e allarme. Su Android 13+ il rifiuto non equivale al blocco del servizio: controllare visibilità effettiva. |
+| CAMERA, VIBRATE | Torcia opzionale e vibrazione, anche in diagnostica; nessuna acquisizione foto/video. Verificare rifiuto, revoca e hardware assente. |
+| USE_BIOMETRIC, USE_FINGERPRINT | Sblocco opzionale tramite Android; il secondo compare nel manifest unito. |
+| com.riccardopinato.tabletopalarm.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | Aggiunto nel manifest unito, protezione signature, non una richiesta runtime all'utente. |
 
-## Condizioni obbligatorie
+Accelerometro richiesto, giroscopio/fotocamera/flash esplicitamente opzionali. Nessun INTERNET, RECORD_AUDIO, localizzazione, AD_ID o BILLING nei due manifest. Il ricevitore AndroidX ProfileInstallReceiver è protetto da android.permission.DUMP: non è una richiesta di DUMP dell'app.
 
-- Dati personali, trasferimenti a terze parti e responsabilità di SDK indiretti non si inferiscono dalla sola README.
-- Inventariare dipendenze/SDK, merged manifest, traffico, log, backup, conservazione, esportazioni, cancellazione e richieste di autorizzazione sul candidato AAB identificato da SHA-256.
-- Confrontare con privacy in-app e policy HTTPS approvata; il titolare decide e invia le dichiarazioni in Play Console.
-- Gate `data_safety`, `privacy_public`, `physical_qa` e `play_console` restano `NOT_VERIFIED`.
+## Risposte candidate, non inviate
 
-Fonti: `README.md`, `app/src/main/java/com/riccardopinato/tabletopalarm/sensor/MotionDetector.kt`, `app/src/main/java/com/riccardopinato/tabletopalarm/service/AlarmForegroundService.kt`, `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`.
-
-## Cycle 07 reconciliation
-
-- Both backup XML rules allow backup/transfer of settings.preferences_pb; exclude security.preferences_pb and events.json. The app does not implement developer cloud sync. OS-managed backup is not described as “no backup”. Verify merged rules on final build.
-- Existing About/Privacy screen covers local processing, no pictures or video, optional torch, Android backup and foreground notification. It does not replace a published privacy policy. Draft: [privacy policy](PRIVACY_POLICY_DRAFT.md).
-- CAMERA is for torch; Android biometrics authenticates the user rather than providing a sensor sample to the app. Verify device permissions and privacy behavior on the candidate.
-- No proprietary account, ads or in-app billing in source. Paid-upfront purchase and Play-managed payment flows are distinct. Do not submit claims until binary inventory and owner verification.
+- **Raccolta/condivisione**: proposta “No” limitata ai flussi locali identificati, non una dichiarazione definitiva. [Play](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) distingue elaborazione locale da trasferimento fuori dispositivo, inclusi eventuali SDK. Verificare sul candidato pubblicabile tutti i percorsi, backup gestiti dal sistema, log, traffico e le altre versioni distribuite prima di confermare. Non derivare un PASS dalla sola assenza di INTERNET.
+- **Account:** nessuna creazione di account nell'app; il PIN è locale. **Annunci e acquisti in-app:** non presenti nel candidato; l'acquisto iniziale resta distinto. Nessuna certificazione di sicurezza dichiarata.
+- **Accesso:** Profilo → Info e privacy descrive sensori, torcia, backup e servizio. La [policy](PRIVACY_POLICY_DRAFT.md) va completata, resa accessibile in-app e pubblicata su un URL HTTPS verificato. Nessun gate promosso.
