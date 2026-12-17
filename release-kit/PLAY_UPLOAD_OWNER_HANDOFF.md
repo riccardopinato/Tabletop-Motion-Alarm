@@ -28,7 +28,7 @@ commerciale va autorizzato separatamente sullo SHA esatto.
   Non comunicare password, Base64 o chiave in chat. Lasciare assente/falsa la
   variabile repository `TABLETOP_PLAY_SIGNING_ENABLED` fino a decisione esplicita.
 - Dispatch manuale, solo su main, con fonte approvata; dopo il run verificare
-  anche package e versionCode effettivi del manifest AAB e conformità al track.
+  il report di package, versione e SDK estratti dal manifest AAB e verificare la conformità al track.
   Firma verificata non equivale a rilascio o certificazione Store.
 - Confermare contatti, URL HTTPS legale, prezzo paid-upfront (riferimento
   €4,99), pubblici/mercati e autorizzazioni. Riutilizzare [listing](PLAY_LISTING_DRAFT.md),
