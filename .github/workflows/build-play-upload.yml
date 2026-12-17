@@ -28,6 +28,22 @@ jobs:
           [[ "$GITHUB_REF" == "refs/heads/main" ]]
           [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$ENABLED" == "true" ]] || { echo "::error::Commercial signing is not enabled"; exit 1; }
+      - name: Checkout the exact approved SHA for custody validation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require private artifact custody before protected approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 15 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" \
+            | python3 .github/scripts/verify_play_artifact_custody.py "$GITHUB_REPOSITORY"
   build:
     needs: preflight
     runs-on: ubuntu-latest
@@ -104,7 +120,18 @@ jobs:
           cd build/play-upload
           sha256sum Tabletop-Motion-Alarm-play-upload.aab > SHA256SUMS.txt
           printf 'source_sha=%s\nworkflow_run=%s\nupload_cert_sha256=%s\nstore_uploaded=false\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$EXPECTED_CERT" > BUILD_IDENTITY.txt
-      - name: Upload to GitHub Actions only (not to Play)
+      - name: Recheck private artifact custody before archiving signed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 15 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY" \
+            | python3 .github/scripts/verify_play_artifact_custody.py "$GITHUB_REPOSITORY"
+      - name: Archive the AAB to private GitHub Actions (not to Play)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Tabletop-Play-upload-candidate-${{ github.sha }}

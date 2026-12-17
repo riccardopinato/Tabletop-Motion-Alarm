@@ -19,7 +19,17 @@ commerciale va autorizzato separatamente sullo SHA esatto.
 
 - Su Console confermare package, versione ammissibile, certificato di upload
   e certificato Play App Signing; preservare chiave e backup recuperabile.
-- Dopo review del sorgente e gate verdi, predisporre l'environment
+- Prima di ogni firma approvare una destinazione **privata e accessibile solo
+  ai soggetti autorizzati**, con conservazione/revoca definite. Questo
+  repository è pubblico: una sessione GitHub e accesso in lettura possono
+  bastare per scaricare gli artifact. L'environment protegge workflow e
+  secret, non la visibilità dell'archivio. I due controlli REST (prima del
+  job protetto e immediatamente prima dell'archiviazione) bloccano
+  l'uso di GitHub Actions Artifact quando la visibilità non è verificata come
+  privata. La visibilità privata non sostituisce la convalida ACL. Non
+  cambiare visibilità o aggiungere hosting senza autorizzazione distinta.
+  [Accesso agli artifact GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+- Dopo review del sorgente, approvazione della custodia e gate verdi, predisporre l'environment
   `tabletop-play-release`, limitato a main e con le approvazioni disponibili.
   Inserire solo nell'environment i quattro secret `TABLETOP_PLAY_KEYSTORE_BASE64`,
   `TABLETOP_PLAY_KEYSTORE_PASSWORD`, `TABLETOP_PLAY_KEY_ALIAS`,
@@ -27,7 +37,7 @@ commerciale va autorizzato separatamente sullo SHA esatto.
   `TABLETOP_PLAY_UPLOAD_CERT_SHA256` in esadecimale maiuscolo senza separatori.
   Non comunicare password, Base64 o chiave in chat. Lasciare assente/falsa la
   variabile repository `TABLETOP_PLAY_SIGNING_ENABLED` fino a decisione esplicita.
-- Dispatch manuale, solo su main, con fonte approvata; dopo il run verificare
+- Dispatch manuale, solo su main, con fonte approvata e custodia privata; dopo il run verificare
   il report di package, versione e SDK estratti dal manifest AAB e verificare la conformità al track.
   Firma verificata non equivale a rilascio o certificazione Store.
 - Confermare contatti, URL HTTPS legale, prezzo paid-upfront (riferimento
