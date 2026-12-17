@@ -148,6 +148,7 @@ private fun ActiveAlarmPanel(
         AlarmPhase.ARMING,
         AlarmPhase.CALIBRATING -> OmniWarning
         AlarmPhase.TRIGGERED,
+        AlarmPhase.OUTPUT_LOST,
         AlarmPhase.ERROR -> OmniDanger
         AlarmPhase.DISARMED -> OmniAccent
     }
@@ -233,5 +234,6 @@ private fun phaseTitle(
         AlarmPhase.CALIBRATING -> "Calibrazione"
         AlarmPhase.ARMED -> "Protezione attiva"
         AlarmPhase.TRIGGERED -> "Movimento rilevato"
+        AlarmPhase.OUTPUT_LOST -> "Monitoraggio interrotto"
         AlarmPhase.ERROR -> "Errore"
     }

@@ -70,7 +70,7 @@ fun TriggeredAlarmScreen(
             )
 
             Text(
-                text = "Autenticati per fermare sirena, vibrazione e flash.",
+                text = "Autenticati per fermare l’allarme.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(0xFFBFAEB1),
                 textAlign = TextAlign.Center

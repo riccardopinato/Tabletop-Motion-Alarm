@@ -24,3 +24,11 @@ Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_s
 
 Factory baseline: `App-Factory-Core@d6b081c3ba374a580bd25248e6e9efe72f5a318f` (v27 ACTIVE / Golden Index v32).
 Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/48975040981). Artifact DEX source-only non equivale a candidato firmato. Restano aperti: identità/firmatario candidato, prove sensori e falso allarme su device (schermo spento, stop, riavvio dove previsto), FGS/camera e video reale, privacy HTTPS/in-app, Data Safety, listing/assets, prezzo confermato dal titolare, Play test e GO. Nessuna modifica runtime o promozione dei gate.
+
+## Cycles 07–08 · release materials
+- [Six storefront and release-note drafts](PLAY_LISTING_DRAFT.md) (not an assertion of runtime language parity).
+- [Privacy policy draft / not published](PRIVACY_POLICY_DRAFT.md).
+- [Owner QA, FGS declaration, recording procedure and Play decisions](OWNER_QA_AND_FGS.md).
+- [Existing signed INTERNAL 1.0.0 (5)](ANDROID_RELEASE_GAPS.md) is QA only, not Store or upgrade evidence. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
+- [Compiled permissions, backup rules and candidate Data Safety answers](DATA_SAFETY_SOURCE_MATRIX.md). Profilo → Info e privacy is a summary: align retention, deletion, operator and contact with the final [public policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) before distribution.
+- [Asset specifications and provenance](store-assets/README.md). No runtime change or promotion of the 14 manifest gates.

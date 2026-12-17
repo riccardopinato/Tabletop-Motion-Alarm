@@ -169,6 +169,7 @@ fun TabletopAlarmRoot(
             ) {
                 composable("alarm") {
                     AlarmScreen(
+                        diagnostics = container.hardwareDiagnostics,
                         settingsRepository = container.settingsRepository,
                         securityRepository = container.securityRepository,
                         hardware = hardware,
