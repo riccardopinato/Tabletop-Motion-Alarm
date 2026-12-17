@@ -1,36 +1,52 @@
-# Tabletop Motion Alarm — bozza Store IT/EN (NON APPROVATA)
+# Tabletop Motion Alarm — Store listing candidates
+Source `aa176c981ad3d5706d6f06a3799c52c4342418b4`, app 1.0.0 (5). App UI is not claimed to support six languages: translations below are storefront copy, not UI translations. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 reference, EUR 3.99 optional promo, not activated.
 
-**Autorità:** SOURCE_ONLY_STORE_COPY_DRAFT. Fonte immutabile: `riccardopinato/Tabletop-Motion-Alarm@425af4a2da8e9475b38f1c7935a4d4f7311ba6f6`. Nessuna conferma di QA fisica, licenze, policy, firma o pubblicazione Play.
+## it-IT
 
-## Italiano
+Title: Tabletop Motion Alarm
 
-- Titolo: Tabletop Motion Alarm
-- Descrizione breve: Attiva un allarme che reagisce ai movimenti del telefono appoggiato.
+Short: Imposta un allarme quando il telefono appoggiato viene spostato.
 
-### Descrizione completa (bozza)
+Appoggia il telefono su una superficie stabile e attiva la protezione nell’app. Se il dispositivo rileva un movimento significativo, può segnalartelo con suono, vibrazione e flash LED, secondo le impostazioni e le capacità del telefono. Puoi disattivare la protezione dall’app. Acquisto unico, senza pubblicità, abbonamenti o account dell’app.
 
-Tabletop Motion Alarm consente di attivare un allarme di movimento quando il telefono è appoggiato su un tavolo o su una superficie stabile.
+## en-US
 
-L'app utilizza i sensori di movimento del dispositivo mentre la protezione è attiva. In base alle impostazioni e alle capacità del telefono, l'avviso può utilizzare segnali sonori e vibrazione. L'utente può disattivare la sorveglianza dall'app.
+Title: Tabletop Motion Alarm
 
-## English
+Short: Arm a motion alarm that reacts when your resting phone is moved.
 
-- Title: Tabletop Motion Alarm
-- Short description: Arm a motion alarm that reacts when your resting phone is moved.
+Place your phone on a stable surface and arm protection in the app. If significant movement is detected, the phone can alert you with sound, vibration and its LED flash, depending on your settings and device. Disarm in the app. One purchase, no ads, subscriptions or app account.
 
-### Full description (draft)
+## es-ES
 
-Tabletop Motion Alarm lets you arm a movement alert when your phone is resting on a table or another stable surface.
+Title: Tabletop Motion Alarm
 
-The app uses the device motion sensors while the guard is armed. Depending on your settings and device capabilities, alerts can use sound and vibration. You can disarm monitoring in the app.
+Short: Activa una alarma si alguien mueve el teléfono mientras está apoyado.
 
-## Provenienza e limiti
+Apoya el teléfono sobre una superficie estable y activa la protección en la aplicación. Si detecta un movimiento significativo, puede avisarte con sonido, vibración y el flash LED según tus ajustes y tu dispositivo. Desactiva la protección desde la aplicación. Pago único, sin anuncios, suscripciones ni cuenta de la aplicación.
 
-Fonti controllate: `README.md`, `app/src/main/java/com/riccardopinato/tabletopalarm/sensor/MotionDetector.kt`, `app/src/main/java/com/riccardopinato/tabletopalarm/service/AlarmForegroundService.kt`, `app/src/main/AndroidManifest.xml`, `app/build.gradle.kts`.
+## fr-FR
 
-**Blocco di accuratezza:** NON promettere antifurto garantito, monitoraggio 24/7, funzionamento identico su ogni OEM o protezione del dispositivo quando spento.
+Title: Tabletop Motion Alarm
 
-- [ ] Confrontare ogni claim con il bundle Android firmato e l'interfaccia reale.
-- [ ] Approvazione IT/EN, diritti su contenuti, icona e screenshot autentici.
-- [ ] Contatto supporto, policy HTTPS e dati della scheda approvati dal titolare.
-- [ ] Nessun testo qui autorizza Play submission o promuove gate `NOT_VERIFIED` a PASS.
+Short: Activez une alarme si votre téléphone posé est déplacé.
+
+Posez le téléphone sur une surface stable et activez la protection dans l’application. En cas de mouvement notable, le téléphone peut vous avertir par un son, des vibrations ou le flash LED, selon vos réglages et votre appareil. Désactivez la protection dans l’application. Achat unique, sans publicité, abonnement ni compte dans l’application.
+
+## de-DE
+
+Title: Tabletop Motion Alarm
+
+Short: Aktiviere einen Bewegungsalarm für dein abgelegtes Handy.
+
+Lege dein Handy auf eine stabile Fläche und aktiviere den Schutz in der App. Bei einer deutlichen Bewegung kann dich das Gerät je nach Einstellungen und Ausstattung per Ton, Vibration oder LED-Blitz warnen. Den Schutz schaltest du in der App aus. Einmaliger Kauf, keine Werbung, kein Abo und kein App-Konto.
+
+## pt-PT
+
+Title: Tabletop Motion Alarm
+
+Short: Ativa um alarme se o telemóvel pousado for movido.
+
+Pousa o telemóvel numa superfície estável e ativa a proteção na aplicação. Se detetar um movimento significativo, o dispositivo pode emitir som, vibrar ou usar o flash LED, consoante as definições e o equipamento. Desativa a proteção na aplicação. Compra única, sem publicidade, subscrições ou conta na aplicação.
+
+Do not claim guaranteed theft prevention, uniform OEM performance, or monitoring after force-stop or power-off. Authentic screenshots and commercial asset rights remain to be confirmed.
