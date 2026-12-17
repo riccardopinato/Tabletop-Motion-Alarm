@@ -85,7 +85,7 @@ fun ProfileScreen(
                 scope.launch {
                     statusMessage =
                         if (diagnostics.testFlash()) {
-                            "Flash OK"
+                            "Flash richiesto. Hai visto il lampeggio?"
                         } else {
                             "Test flash non riuscito."
                         }
@@ -195,7 +195,7 @@ fun ProfileScreen(
                         onClick = {
                             statusMessage =
                                 if (diagnostics.testVibration()) {
-                                    "Vibrazione OK"
+                                    "Vibrazione richiesta. L’hai avvertita?"
                                 } else {
                                     "Vibrazione non disponibile."
                                 }

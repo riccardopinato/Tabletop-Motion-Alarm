@@ -50,7 +50,7 @@ fun OnboardingScreen(
             ),
             OnboardingPage(
                 title = "Reazione immediata",
-                text = "Se il telefono viene spostato o sollevato, partono sirena, vibrazione e flash LED."
+                text = "Se il telefono si muove, l’app prova ad attivare gli avvisi scelti e disponibili."
             ),
             OnboardingPage(
                 title = "Solo tu puoi fermarlo",

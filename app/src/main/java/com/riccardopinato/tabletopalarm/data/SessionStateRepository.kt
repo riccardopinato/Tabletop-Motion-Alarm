@@ -4,12 +4,16 @@ import android.content.Context
 import android.os.SystemClock
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 import kotlin.math.abs
 
 data class PersistedAlarmSession(
     val phase: AlarmPhase,
     val updatedAtWallClock: Long,
-    val calibration: MotionCalibration?
+    val calibration: MotionCalibration?,
+    val outputMask: Int
 )
 
 internal object SessionRecoveryPolicy {
@@ -37,46 +41,64 @@ class SessionStateRepository(
             Context.MODE_PRIVATE
         )
 
-    fun savePhase(
-        phase: AlarmPhase
-    ) {
-        if (
-            phase == AlarmPhase.DISARMED ||
-            phase == AlarmPhase.ERROR
-        ) {
-            clear()
-            return
+    // A failed SharedPreferences.commit() may still update its in-memory map.
+    // Revoke the prior generation *before* touching disk. Only a completed
+    // synchronous write is eligible for sticky recovery. The private marker
+    // contains no alarm data and cannot grant outputs independently.
+    private val permit = File(context.noBackupFilesDir, "alarm_runtime_session.ready")
+
+    private fun commit(editor: android.content.SharedPreferences.Editor, resumable: Boolean): Boolean {
+        return try {
+            val revoked = !permit.exists() || permit.delete()
+            if (!revoked && resumable) return false
+            val generation = if (resumable) UUID.randomUUID().toString() else null
+            if (!editor.putString(KEY_GENERATION, generation).commit()) return false
+            if (generation != null) permit.writeText(generation)
+            true
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
+    }
 
-        val editor =
-            prefs.edit()
-                .putString(KEY_PHASE, phase.name)
-                .putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-                .putLong(KEY_BOOT_MARKER, currentBootMarker())
+    private fun canResume(): Boolean {
+        val generation = prefs.getString(KEY_GENERATION, null) ?: return false
+        return try {
+            permit.isFile && permit.readText() == generation
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
 
-        if (
-            phase == AlarmPhase.ARMING ||
-            phase == AlarmPhase.CALIBRATING
-        ) {
+    fun savePhase(
+        phase: AlarmPhase,
+        outputMask: Int? = null,
+        calibration: MotionCalibration? = null
+    ): Boolean {
+        if (phase == AlarmPhase.DISARMED || phase == AlarmPhase.ERROR) return clear()
+        val editor = prefs.edit()
+            .putString(KEY_PHASE, phase.name)
+            .putLong(KEY_UPDATED_AT, System.currentTimeMillis())
+            .putLong(KEY_BOOT_MARKER, currentBootMarker())
+
+        if (phase == AlarmPhase.ARMED && calibration != null) {
+            editor.putFloat(KEY_BASELINE_X, calibration.baselineX)
+                .putFloat(KEY_BASELINE_Y, calibration.baselineY)
+                .putFloat(KEY_BASELINE_Z, calibration.baselineZ)
+                .putFloat(KEY_NOISE_FLOOR, calibration.noiseFloor)
+                .putBoolean(KEY_HAS_CALIBRATION, true)
+        } else if (phase != AlarmPhase.TRIGGERED) {
             removeCalibration(editor)
         }
-
-        editor.commit()
+        outputMask?.let { editor.putInt(KEY_OUTPUT_MASK, it) }
+        return commit(editor, resumable = phase != AlarmPhase.OUTPUT_LOST)
     }
 
-    fun saveCalibration(
-        calibration: MotionCalibration
-    ) {
-        prefs.edit()
-            .putFloat(KEY_BASELINE_X, calibration.baselineX)
-            .putFloat(KEY_BASELINE_Y, calibration.baselineY)
-            .putFloat(KEY_BASELINE_Z, calibration.baselineZ)
-            .putFloat(KEY_NOISE_FLOOR, calibration.noiseFloor)
-            .putBoolean(KEY_HAS_CALIBRATION, true)
-            .putLong(KEY_BOOT_MARKER, currentBootMarker())
-            .putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-            .commit()
-    }
+    fun restrictOutputs(mask: Int): Boolean =
+        commit(prefs.edit().putInt(KEY_OUTPUT_MASK, mask), resumable = true)
 
     fun read():
         PersistedAlarmSession? {
@@ -122,6 +144,16 @@ class SessionStateRepository(
             return null
         }
 
+        val updatedAt = prefs.getLong(KEY_UPDATED_AT, 0L)
+        if (phase == AlarmPhase.OUTPUT_LOST || !canResume()) {
+            // A stale locked session cannot re-arm or become an implicit disarm.
+            return when (phase) {
+                AlarmPhase.ARMED, AlarmPhase.TRIGGERED, AlarmPhase.OUTPUT_LOST ->
+                    PersistedAlarmSession(AlarmPhase.OUTPUT_LOST, updatedAt, null, 0)
+                else -> null
+            }
+        }
+
         val calibration =
             if (
                 prefs.getBoolean(
@@ -157,20 +189,15 @@ class SessionStateRepository(
 
         return PersistedAlarmSession(
             phase = phase,
-            updatedAtWallClock =
-                prefs.getLong(
-                    KEY_UPDATED_AT,
-                    0L
-                ),
-            calibration = calibration
+            updatedAtWallClock = updatedAt,
+            calibration = calibration,
+            // An older session has no record of which outputs were actually
+            // authorized. Do not infer consent from current settings or grants.
+            outputMask = prefs.getInt(KEY_OUTPUT_MASK, 0)
         )
     }
 
-    fun clear() {
-        prefs.edit()
-            .clear()
-            .commit()
-    }
+    fun clear(): Boolean = commit(prefs.edit().clear(), resumable = false)
 
     private fun currentBootMarker(): Long =
         System.currentTimeMillis() -
@@ -190,6 +217,9 @@ class SessionStateRepository(
     private companion object {
         const val PREFS_NAME =
             "alarm_runtime_session"
+
+        const val KEY_GENERATION = "committed_generation"
+        const val KEY_OUTPUT_MASK = "allowed_outputs"
 
         const val KEY_PHASE =
             "phase"

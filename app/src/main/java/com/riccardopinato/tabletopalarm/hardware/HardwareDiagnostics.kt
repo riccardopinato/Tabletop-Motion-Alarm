@@ -2,6 +2,7 @@
 package com.riccardopinato.tabletopalarm.hardware
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -37,10 +38,8 @@ class HardwareDiagnostics(
             Context.SENSOR_SERVICE
         ) as SensorManager
 
-    private val cameraManager =
-        context.getSystemService(
-            Context.CAMERA_SERVICE
-        ) as CameraManager
+    private val cameraManager
+        get() = requireNotNull(context.getSystemService(CameraManager::class.java))
 
     fun snapshot(): HardwareSnapshot {
         return HardwareSnapshot(
@@ -55,9 +54,37 @@ class HardwareDiagnostics(
             hasFlash =
                 findFlashCameraId() != null,
             hasVibrator =
-                getVibrator()?.hasVibrator() == true
+                runCatching { getVibrator()?.hasVibrator() == true }.getOrDefault(false)
         )
     }
+
+    internal fun availableOutputs(selected: AlarmOutputs): AlarmOutputs {
+        // Notifications are deliberately silent. Never count them as a fourth output.
+        val totalSilence = runCatching {
+            context.getSystemService(NotificationManager::class.java)
+                ?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE
+        }.getOrDefault(false)
+
+        return selected.attempt(
+            startSound = {
+                val audio = context.getSystemService(AudioManager::class.java)
+                !totalSilence && audio != null &&
+                    context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUDIO_OUTPUT) &&
+                    !audio.isStreamMute(AudioManager.STREAM_ALARM) &&
+                    audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0
+            },
+            startVibration = {
+                !totalSilence && granted(Manifest.permission.VIBRATE) &&
+                    getVibrator()?.hasVibrator() == true
+            },
+            startFlash = {
+                granted(Manifest.permission.CAMERA) && findFlashCameraId() != null
+            }
+        )
+    }
+
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     fun testSound() {
         val tone =
@@ -135,7 +162,7 @@ class HardwareDiagnostics(
         }
     }
 
-    private fun getVibrator(): Vibrator? {
+    internal fun getVibrator(): Vibrator? {
         return if (
             Build.VERSION.SDK_INT >=
             Build.VERSION_CODES.S
@@ -153,7 +180,7 @@ class HardwareDiagnostics(
         }
     }
 
-    private fun findFlashCameraId():
+    internal fun findFlashCameraId():
         String? {
 
         return runCatching {

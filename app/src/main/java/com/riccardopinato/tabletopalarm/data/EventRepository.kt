@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import kotlin.math.max
 
 class EventRepository(context: Context) {
@@ -79,9 +80,14 @@ class EventRepository(context: Context) {
                             MAX_EVENTS
                         )
 
-                persist(updated)
-                _events.value =
-                    updated
+                try {
+                    persist(updated)
+                    _events.value = updated
+                } catch (_: IOException) {
+                    // History is best effort. A full disk must not crash the
+                    // service or present the uncommitted event as saved.
+                    android.util.Log.w("TabletopAlarm", "Event history write failed")
+                }
             }
         }
     }
