@@ -1,0 +1,104 @@
+name: Build Play upload AAB (manual, no publication)
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact authorized main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: tabletop-play-upload-aab
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require authorized current main and explicit enablement
+        env:
+          REQUESTED_SHA: ${{ inputs.source_sha }}
+          EXPECTED_REPO: riccardopinato/Tabletop-Motion-Alarm
+          ENABLED: ${{ vars.TABLETOP_PLAY_SIGNING_ENABLED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == "$EXPECTED_REPO" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$ENABLED" == "true" ]] || { echo "::error::Commercial signing is not enabled"; exit 1; }
+  build:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: tabletop-play-release
+    steps:
+      - name: Checkout the exact approved SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify configured upload identity and current source
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          MAIN_SHA="$(git ls-remote origin refs/heads/main | cut -f1)"
+          [[ "$MAIN_SHA" == "$GITHUB_SHA" ]] || { echo "::error::main changed; reauthorize the new head"; exit 1; }
+          [[ "$EXPECTED_CERT" =~ ^[0-9A-F]{64}$ ]]
+          [[ "$EXPECTED_CERT" != "0ECAF920E114037CDC090E30950A130439A3F2E4FFE66F486EE41739F2BBA654" ]]
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          gradle-version: '9.3.1'
+          cache-provider: basic
+      - name: Build candidate with the dedicated Play upload key
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+          PLAY_KEYSTORE_BASE64: ${{ secrets.TABLETOP_PLAY_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TABLETOP_PLAY_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.TABLETOP_PLAY_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.TABLETOP_PLAY_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PLAY_KEYSTORE_BASE64:?Missing Play keystore}" "${ANDROID_KEYSTORE_PASSWORD:?Missing Play store password}" "${ANDROID_KEY_ALIAS:?Missing Play key alias}" "${ANDROID_KEY_PASSWORD:?Missing Play key password}"
+          umask 077
+          export ANDROID_KEYSTORE_PATH
+          ANDROID_KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/tabletop-play-XXXXXX")"
+          cleanup() { rm -f -- "$ANDROID_KEYSTORE_PATH"; }
+          trap cleanup EXIT
+          printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          unset PLAY_KEYSTORE_BASE64
+          actual="$(keytool -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          [[ "${actual^^}" == "$EXPECTED_CERT" ]] || { echo "::error::Play key fingerprint mismatch"; exit 1; }
+          gradle :app:testDebugUnitTest :app:lintRelease :app:bundleRelease --no-daemon --stacktrace
+      - name: Verify each signed bundle entry and prepare provenance
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          java .github/scripts/VerifyPlayBundle.java "$AAB" "$EXPECTED_CERT"
+          mkdir -p build/play-upload
+          cp "$AAB" build/play-upload/Tabletop-Motion-Alarm-play-upload.aab
+          cd build/play-upload
+          sha256sum Tabletop-Motion-Alarm-play-upload.aab > SHA256SUMS.txt
+          printf 'source_sha=%s\nworkflow_run=%s\nupload_cert_sha256=%s\nstore_uploaded=false\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$EXPECTED_CERT" > BUILD_IDENTITY.txt
+      - name: Upload to GitHub Actions only (not to Play)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Tabletop-Play-upload-candidate-${{ github.sha }}
+          path: build/play-upload/
+          if-no-files-found: error
+          retention-days: 7
