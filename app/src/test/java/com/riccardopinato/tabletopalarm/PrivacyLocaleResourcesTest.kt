@@ -35,6 +35,7 @@ class PrivacyLocaleResourcesTest {
                 setLocale(Locale.forLanguageTag(language))
             }
             val localized = app.createConfigurationContext(config)
+            assertEquals(language, "Tabletop Motion Alarm", localized.getString(R.string.app_name))
             assertEquals(language, title, localized.getString(R.string.about_title))
             assertEquals(language, action, localized.getString(R.string.permission_continue))
             bodyIds.forEach { id ->
@@ -44,6 +45,7 @@ class PrivacyLocaleResourcesTest {
         val fallback = app.createConfigurationContext(Configuration(app.resources.configuration).apply {
             setLocale(Locale.forLanguageTag("ja"))
         })
+        assertEquals("Tabletop Motion Alarm", fallback.getString(R.string.app_name))
         assertEquals("Info e privacy", fallback.getString(R.string.about_title))
     }
 }

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tabletop Motion Alarm</string>
+    <string name="app_name" translatable="false">Tabletop Motion Alarm</string>
     <string name="about_back">‹ Indietro</string>
     <string name="about_title">Info e privacy</string>
     <string name="about_how_title">Come funziona</string>
