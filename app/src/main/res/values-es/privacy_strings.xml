@@ -1,0 +1,26 @@
+<resources>
+    <string name="about_back">‹ Atrás</string>
+    <string name="about_title">Información y privacidad</string>
+    <string name="about_how_title">Cómo funciona</string>
+    <string name="about_how_body">Cuando activas la protección, la aplicación usa los sensores de movimiento del dispositivo para detectar desplazamientos o levantamientos. Si detecta un movimiento significativo, puede activar la sirena, la vibración y el flash LED según tus ajustes.</string>
+    <string name="about_data_title">Datos y privacidad</string>
+    <string name="about_data_body">La detección de movimiento se procesa en el dispositivo. La aplicación no graba audio, no usa la ubicación ni toma fotografías. El historial de eventos permanece en el almacenamiento local de la aplicación.</string>
+    <string name="about_camera_title">Cámara</string>
+    <string name="about_camera_body">El permiso de cámara se usa exclusivamente para controlar la linterna o el flash LED mediante las API de Android. Tabletop Motion Alarm no usa la cámara para capturar imágenes ni vídeos.</string>
+    <string name="about_account_title">Sin cuenta</string>
+    <string name="about_account_body">Tabletop Motion Alarm no requiere registro ni inicio de sesión. Sus funciones principales se ejecutan localmente en el dispositivo y no dependen de una cuenta propia del proveedor.</string>
+    <string name="about_backup_title">Copia de seguridad de Android</string>
+    <string name="about_backup_body">Los ajustes no sensibles pueden incluirse en las copias de seguridad de Android o en la transferencia entre dispositivos. El PIN, el hash del PIN y el historial de eventos se excluyen de la copia de seguridad.</string>
+    <string name="about_fgs_title">Servicio en primer plano</string>
+    <string name="about_fgs_body">Cuando armas la alarma, se inicia un servicio en primer plano con una notificación permanente. Es necesario para seguir supervisando los sensores cuando la pantalla está apagada o la aplicación no está visible. El servicio termina al desactivar la protección.</string>
+    <string name="about_limits_title">Limitaciones</string>
+    <string name="about_limits_body">La aplicación es una herramienta local de disuasión y aviso. No puede impedir físicamente un robo, que se apague el dispositivo, la detención forzada de la aplicación ni otras acciones realizadas mediante el sistema operativo.</string>
+    <string name="permission_title">Permisos necesarios</string>
+    <string name="permission_intro">Tabletop Motion Alarm solicita únicamente los permisos imprescindibles para las funciones que has activado.</string>
+    <string name="permission_flash_title">FLASH LED</string>
+    <string name="permission_flash_body">El permiso de cámara se usa exclusivamente para controlar la linterna. La aplicación no toma fotos ni graba vídeos.</string>
+    <string name="permission_notifications_title">NOTIFICACIONES</string>
+    <string name="permission_notifications_body">Sirven para mostrar cuándo está activa la protección y cuándo se detecta movimiento.</string>
+    <string name="permission_continue">Continuar</string>
+    <string name="permission_cancel">Cancelar</string>
+</resources>

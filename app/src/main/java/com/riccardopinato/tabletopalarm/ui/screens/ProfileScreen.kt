@@ -28,8 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.BuildConfig
 import com.riccardopinato.tabletopalarm.auth.BiometricAuthManager
 import com.riccardopinato.tabletopalarm.data.SecurityRepository
@@ -276,7 +278,7 @@ fun ProfileScreen(
                 )
 
                 UtilitySecondaryAction(
-                    label = "Info e privacy",
+                    label = stringResource(R.string.about_title),
                     onClick = onOpenAboutPrivacy
                 )
             }
