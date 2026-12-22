@@ -1,0 +1,26 @@
+<resources>
+    <string name="about_back">‹ Zurück</string>
+    <string name="about_title">Info und Datenschutz</string>
+    <string name="about_how_title">Funktionsweise</string>
+    <string name="about_how_body">Wenn du den Schutz aktivierst, nutzt die App die Bewegungssensoren des Geräts, um Bewegungen oder das Anheben zu erkennen. Bei einer deutlichen Bewegung kann sie je nach deinen Einstellungen Sirene, Vibration und LED-Blitz auslösen.</string>
+    <string name="about_data_title">Daten und Datenschutz</string>
+    <string name="about_data_body">Die Bewegungserkennung wird direkt auf dem Gerät verarbeitet. Die App zeichnet keinen Ton auf, verwendet keine Standortdaten und macht keine Fotos. Der Ereignisverlauf bleibt im lokalen App-Speicher.</string>
+    <string name="about_camera_title">Kamera</string>
+    <string name="about_camera_body">Die Kameraberechtigung dient ausschließlich zur Steuerung der Taschenlampe bzw. des LED-Blitzes über Android-APIs. Tabletop Motion Alarm nutzt die Kamera nicht zur Aufnahme von Bildern oder Videos.</string>
+    <string name="about_account_title">Kein Konto</string>
+    <string name="about_account_body">Tabletop Motion Alarm erfordert weder Registrierung noch Anmeldung. Die Hauptfunktionen laufen lokal auf dem Gerät und sind nicht von einem anbietereigenen Konto abhängig.</string>
+    <string name="about_backup_title">Android-Backup</string>
+    <string name="about_backup_body">Nicht sensible Einstellungen können in Android-Sicherungen oder Geräteübertragungen einbezogen werden. PIN, PIN-Hash und Ereignisverlauf sind von der Sicherung ausgeschlossen.</string>
+    <string name="about_fgs_title">Vordergrunddienst</string>
+    <string name="about_fgs_body">Beim Aktivieren des Alarms startet ein Vordergrunddienst mit einer dauerhaften Benachrichtigung. Er ist nötig, damit die Sensorüberwachung bei ausgeschaltetem Bildschirm oder nicht sichtbarer App weiterläuft. Der Dienst endet, wenn du den Schutz deaktivierst.</string>
+    <string name="about_limits_title">Einschränkungen</string>
+    <string name="about_limits_body">Die App dient der lokalen Abschreckung und Warnung. Sie kann weder Diebstahl noch das Ausschalten des Geräts, das erzwungene Beenden der App oder andere über das Betriebssystem ausgeführte Aktionen physisch verhindern.</string>
+    <string name="permission_title">Erforderliche Berechtigungen</string>
+    <string name="permission_intro">Tabletop Motion Alarm fordert nur die für die von dir aktivierten Funktionen notwendigen Berechtigungen an.</string>
+    <string name="permission_flash_title">LED-BLITZ</string>
+    <string name="permission_flash_body">Die Kameraberechtigung dient ausschließlich zur Steuerung der Taschenlampe. Die App macht keine Fotos und nimmt keine Videos auf.</string>
+    <string name="permission_notifications_title">BENACHRICHTIGUNGEN</string>
+    <string name="permission_notifications_body">Sie zeigen an, wann der Schutz aktiv ist und wann eine Bewegung erkannt wird.</string>
+    <string name="permission_continue">Weiter</string>
+    <string name="permission_cancel">Abbrechen</string>
+</resources>

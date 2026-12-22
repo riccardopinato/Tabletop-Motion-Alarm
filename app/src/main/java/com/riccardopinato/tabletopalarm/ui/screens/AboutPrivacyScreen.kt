@@ -15,7 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.BuildConfig
 import com.riccardopinato.tabletopalarm.ui.components.UtilityPanel
 import com.riccardopinato.tabletopalarm.ui.theme.OmniAccent
@@ -37,7 +39,7 @@ fun AboutPrivacyScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "‹ Indietro",
+                text = stringResource(R.string.about_back),
                 modifier = Modifier
                     .clickable(onClick = onBack)
                     .padding(vertical = 8.dp, horizontal = 2.dp),
@@ -63,51 +65,51 @@ fun AboutPrivacyScreen(
             )
 
             Text(
-                text = "Info e privacy",
+                text = stringResource(R.string.about_title),
                 style = MaterialTheme.typography.headlineLarge
             )
         }
 
         InfoPanel(
-            title = "Come funziona",
+            title = stringResource(R.string.about_how_title),
             text =
-                "Quando attivi la protezione, l'app usa i sensori di movimento del dispositivo per rilevare spostamenti o sollevamenti. Se viene rilevato un movimento significativo, può attivare sirena, vibrazione e flash LED in base alle tue impostazioni."
+                stringResource(R.string.about_how_body)
         )
 
         InfoPanel(
-            title = "Dati e privacy",
+            title = stringResource(R.string.about_data_title),
             text =
-                "Il rilevamento del movimento viene elaborato sul dispositivo. L'app non registra audio, non usa la posizione e non scatta fotografie. Lo storico degli eventi resta nella memoria locale dell'app."
+                stringResource(R.string.about_data_body)
         )
 
         InfoPanel(
-            title = "Fotocamera",
+            title = stringResource(R.string.about_camera_title),
             text =
-                "Il permesso Fotocamera viene utilizzato esclusivamente per consentire il controllo della torcia/flash LED tramite le API Android. Tabletop Motion Alarm non usa la fotocamera per acquisire immagini o video."
+                stringResource(R.string.about_camera_body)
         )
 
         InfoPanel(
-            title = "Nessun account",
+            title = stringResource(R.string.about_account_title),
             text =
-                "Tabletop Motion Alarm non richiede registrazione o login. Le funzioni principali operano localmente sul dispositivo e non dipendono da un account proprietario."
+                stringResource(R.string.about_account_body)
         )
 
         InfoPanel(
-            title = "Backup Android",
+            title = stringResource(R.string.about_backup_title),
             text =
-                "Le impostazioni non sensibili possono essere incluse nei meccanismi Android di backup o trasferimento dispositivo. PIN, hash del PIN e cronologia degli eventi sono esclusi dal backup."
+                stringResource(R.string.about_backup_body)
         )
 
         InfoPanel(
-            title = "Servizio in primo piano",
+            title = stringResource(R.string.about_fgs_title),
             text =
-                "Quando armi l'allarme, viene avviato un servizio in primo piano con una notifica permanente. È necessario per continuare a monitorare i sensori mentre lo schermo è spento o l'app non è visibile. Il servizio termina quando disattivi la protezione."
+                stringResource(R.string.about_fgs_body)
         )
 
         InfoPanel(
-            title = "Limiti",
+            title = stringResource(R.string.about_limits_title),
             text =
-                "L'app è uno strumento di deterrenza e segnalazione locale. Non può impedire fisicamente un furto, lo spegnimento del dispositivo, il force-stop dell'app o altre azioni effettuate tramite il sistema operativo."
+                stringResource(R.string.about_limits_body)
         )
     }
 }
