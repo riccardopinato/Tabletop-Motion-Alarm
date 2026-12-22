@@ -36,7 +36,7 @@ import org.robolectric.shadows.*
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], application = TabletopAlarmApp::class, qualifiers = "w412dp-h915dp-xxhdpi")
+@Config(sdk = [35], application = TabletopAlarmApp::class, qualifiers = "en-w412dp-h915dp-xxhdpi")
 class ArmPermissionTest {
     private val app get() = RuntimeEnvironment.getApplication() as TabletopAlarmApp
 
@@ -99,7 +99,7 @@ class ArmPermissionTest {
             val activity = controller.get()
             repeat(10) { advance() }
             shadowOf(app).clearStartedServices()
-            click(activity.window.decorView, "ATTIVA ALLARME")
+            click(activity.window.decorView, activity.getString(R.string.alarm_action_arm))
             check(activity)
         } finally {
             controller.pause().stop().destroy()
@@ -176,10 +176,10 @@ class ArmPermissionTest {
             try {
                 repeat(10) { advance() }
                 shadowOf(app).clearStartedServices()
-                click(controller.get().window.decorView, "SBLOCCA E DISATTIVA")
+                click(controller.get().window.decorView, controller.get().getString(R.string.alarm_action_unlock_disarm))
                 val dialog = checkNotNull(ShadowDialog.getLatestDialog())
                 assertTrue(dialog.isShowing)
-                click(checkNotNull(dialog.window).decorView, "Chiudi")
+                click(checkNotNull(dialog.window).decorView, controller.get().getString(R.string.security_close))
                 assertEquals(AlarmPhase.OUTPUT_LOST, AlarmStateStore.state.value.phase)
                 assertNull(shadowOf(app).nextStartedService)
             } finally {
@@ -201,7 +201,7 @@ class ArmPermissionTest {
 
     private fun hasPinError(view: View): Boolean {
         fun find(node: SemanticsNode): Boolean =
-            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "PIN non corretto." } == true ||
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == view.context.getString(R.string.security_wrong_pin) } == true ||
                 node.children.any(::find)
         return (view as ViewGroup).descendants.filterIsInstance<ViewRootForTest>()
             .any { find(it.semanticsOwner.rootSemanticsNode) }
@@ -216,7 +216,7 @@ class ArmPermissionTest {
         val field = checkNotNull(roots.firstNotNullOfOrNull { find(it.semanticsOwner.rootSemanticsNode) })
         assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(pin)))
         advance()
-        click(view, "Sblocca")
+        click(view, view.context.getString(R.string.security_unlock))
     }
 
     @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
@@ -240,7 +240,7 @@ class ArmPermissionTest {
             try {
                 repeat(10) { advance() }
                 shadowOf(app).clearStartedServices()
-                click(controller.get().window.decorView, "DISATTIVA")
+                click(controller.get().window.decorView, controller.get().getString(R.string.alarm_action_disarm))
                 val dialog = checkNotNull(ShadowDialog.getLatestDialog())
                 val root = checkNotNull(dialog.window).decorView
                 enterPin(root, "55555")
