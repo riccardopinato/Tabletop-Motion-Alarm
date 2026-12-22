@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.os.Looper
 import android.os.VibratorManager
 import android.util.AtomicFile
+import com.riccardopinato.tabletopalarm.model.AlarmEventType
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
@@ -560,6 +561,56 @@ class AlarmOutputServiceTest {
         assertLocked()
         assertTrue("Uncaught history failures: $failures", failures.isEmpty())
         assertTrue(history.events.value.isEmpty())
+    }
+
+    @Test fun failedHistoryClearRetainsEventsAndAllowsRetry() {
+        val history = app.container.eventRepository
+        val failures = mutableListOf<Throwable>()
+        val observer = CoroutineExceptionHandler { _, error -> failures.add(error) }
+        val originalScope = ReflectionHelpers.getField<CoroutineScope>(history, "scope")
+        val originalFile = ReflectionHelpers.getField<AtomicFile>(history, "atomicFile")
+        val invalidParent = File.createTempFile("events-clear", ".tmp", app.cacheDir)
+        val blockedDestination = File.createTempFile("events-rename", ".tmp", app.cacheDir)
+        assertTrue(blockedDestination.delete())
+        assertTrue(blockedDestination.mkdir())
+        File(blockedDestination, "fixture.txt").writeText("blocks replacement of directory")
+        try {
+            ReflectionHelpers.setField(history, "scope", CoroutineScope(Dispatchers.Unconfined + observer))
+            history.add(AlarmEventType.ARMED, "synthetic history")
+            val before = history.events.value
+            assertTrue(before.any { it.detail == "synthetic history" })
+            val beforeDisk = originalFile.openRead().bufferedReader().use { it.readText() }
+
+            // Same actual AtomicFile invalid-parent failure used by the existing
+            // history test, but exercise the user-initiated deletion route.
+            ReflectionHelpers.setField(history, "atomicFile", AtomicFile(File(invalidParent, "events.json")))
+            history.clear()
+            assertTrue(history.clearFailed.value)
+            assertEquals(before, history.events.value)
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+
+            // A nonempty directory blocks the final rename after the staged
+            // write succeeds. finishWrite may only log that failure.
+            ReflectionHelpers.setField(history, "atomicFile", AtomicFile(blockedDestination))
+            history.clear()
+            assertTrue(history.clearFailed.value)
+            assertEquals(before, history.events.value)
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+            assertEquals(beforeDisk, originalFile.openRead().bufferedReader().use { it.readText() })
+
+            ReflectionHelpers.setField(history, "atomicFile", originalFile)
+            history.clear()
+            assertFalse(history.clearFailed.value)
+            assertTrue(history.events.value.isEmpty())
+            assertEquals("[]", originalFile.openRead().bufferedReader().use { it.readText() })
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+        } finally {
+            ReflectionHelpers.setField(history, "atomicFile", originalFile)
+            ReflectionHelpers.setField(history, "scope", originalScope)
+            invalidParent.delete()
+            blockedDestination.deleteRecursively()
+            File(blockedDestination.path + ".new").delete()
+        }
     }
 
     @Test fun interruptedGenerationCannotRestoreOrDropALock() {

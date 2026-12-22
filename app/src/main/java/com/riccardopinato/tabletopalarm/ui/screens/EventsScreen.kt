@@ -22,9 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.data.EventRepository
 import com.riccardopinato.tabletopalarm.model.AlarmEvent
 import com.riccardopinato.tabletopalarm.model.AlarmEventType
@@ -42,6 +44,7 @@ fun EventsScreen(
 ) {
     val events by
         eventRepository.events.collectAsStateWithLifecycle()
+    val clearFailed by eventRepository.clearFailed.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -83,6 +86,14 @@ fun EventsScreen(
                     color = OmniDanger
                 )
             }
+        }
+
+        if (clearFailed) {
+            Text(
+                text = stringResource(R.string.event_history_clear_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         if (events.isEmpty()) {

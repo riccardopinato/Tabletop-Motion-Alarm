@@ -1,0 +1,3 @@
+<resources>
+    <string name="event_history_clear_failed">Não foi possível apagar o histórico de eventos. Tente novamente.</string>
+</resources>

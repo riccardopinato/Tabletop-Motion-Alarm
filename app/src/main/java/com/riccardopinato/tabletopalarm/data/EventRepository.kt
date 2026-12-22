@@ -48,6 +48,10 @@ class EventRepository(context: Context) {
         StateFlow<List<AlarmEvent>> =
         _events.asStateFlow()
 
+    private val _clearFailed = MutableStateFlow(false)
+
+    val clearFailed: StateFlow<Boolean> = _clearFailed.asStateFlow()
+
     fun add(
         type: AlarmEventType,
         detail: String = ""
@@ -95,12 +99,24 @@ class EventRepository(context: Context) {
     fun clear() {
         scope.launch {
             mutex.withLock {
-                persist(
-                    emptyList()
-                )
-
-                _events.value =
-                    emptyList()
+                try {
+                    persist(emptyList())
+                    // AtomicFile.finishWrite() may log a rename failure instead of
+                    // throwing. Confirm the committed file before reporting deletion.
+                    val committed = atomicFile.openRead()
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                    if (committed != "[]") {
+                        throw IOException("Event history deletion not confirmed")
+                    }
+                    _events.value = emptyList()
+                    _clearFailed.value = false
+                } catch (_: IOException) {
+                    // Preserve the last known history and offer retry; never crash
+                    // the caller or advertise an unconfirmed deletion.
+                    _clearFailed.value = true
+                    android.util.Log.w("TabletopAlarm", "Event history deletion failed")
+                }
             }
         }
     }
