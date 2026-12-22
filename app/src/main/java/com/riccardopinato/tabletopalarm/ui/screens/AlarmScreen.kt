@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.riccardopinato.tabletopalarm.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -173,20 +175,20 @@ fun AlarmScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "PIN richiesto",
+                        text = stringResource(R.string.security_pin_required),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
 
                     Text(
-                        text = "Imposta un PIN prima di armare l'allarme.",
+                        text = stringResource(R.string.security_pin_setup_required),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
 
                     UtilityPrimaryAction(
-                        label = "Imposta PIN",
+                        label = stringResource(R.string.security_set_pin),
                         enabled = true,
                         onClick = { showSetPin = true }
                     )
@@ -350,16 +352,17 @@ fun AlarmScreen(
     }
 }
 
+@Composable
 private fun actionLabel(
     runtime: AlarmRuntimeState
 ): String =
     when (runtime.phase) {
-        AlarmPhase.DISARMED -> "ATTIVA ALLARME"
-        AlarmPhase.ARMING -> "ANNULLA · ${runtime.countdownSeconds}s"
+        AlarmPhase.DISARMED -> stringResource(R.string.alarm_action_arm)
+        AlarmPhase.ARMING -> stringResource(R.string.alarm_action_cancel_countdown, runtime.countdownSeconds)
         AlarmPhase.CALIBRATING ->
-            if (runtime.restoringLockedSession) "SBLOCCA E DISATTIVA" else "ANNULLA CALIBRAZIONE"
-        AlarmPhase.ARMED -> "DISATTIVA"
+            if (runtime.restoringLockedSession) stringResource(R.string.alarm_action_unlock_disarm) else stringResource(R.string.alarm_action_cancel_calibration)
+        AlarmPhase.ARMED -> stringResource(R.string.alarm_action_disarm)
         AlarmPhase.OUTPUT_LOST,
-        AlarmPhase.TRIGGERED -> "SBLOCCA E DISATTIVA"
-        AlarmPhase.ERROR -> "CHIUDI"
+        AlarmPhase.TRIGGERED -> stringResource(R.string.alarm_action_unlock_disarm)
+        AlarmPhase.ERROR -> stringResource(R.string.alarm_action_close)
     }

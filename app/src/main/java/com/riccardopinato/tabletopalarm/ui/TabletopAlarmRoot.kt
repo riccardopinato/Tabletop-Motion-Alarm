@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.riccardopinato.tabletopalarm.AppContainer
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.auth.BiometricAuthManager
 import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
@@ -84,7 +86,7 @@ fun TabletopAlarmRoot(
     }
 
     var unlockError by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<Int?>(null)
     }
 
     fun completeDisarm() {
@@ -213,10 +215,11 @@ fun TabletopAlarmRoot(
     }
 
     if (showUnlock) {
+        val errorRes = unlockError
         UnlockDialog(
             biometricAvailable = biometricAuthManager.isAvailable(),
             biometricEnabled = settings.biometricEnabled,
-            error = unlockError,
+            error = if (errorRes != null) stringResource(errorRes) else null,
             onDismiss = {
                 showUnlock = false
                 unlockError = null
@@ -226,7 +229,7 @@ fun TabletopAlarmRoot(
                     if (container.securityRepository.verifyPin(pin)) {
                         completeDisarm()
                     } else {
-                        unlockError = "PIN non corretto."
+                        unlockError = R.string.security_wrong_pin
                     }
                 }
             },
@@ -236,7 +239,7 @@ fun TabletopAlarmRoot(
                         completeDisarm()
                     } else {
                         unlockError =
-                            "Autenticazione biometrica non riuscita."
+                            R.string.security_biometric_failed
                     }
                 }
             }

@@ -1,0 +1,29 @@
+<resources>
+    <string name="triggered_alarm_title">ALARME</string>
+    <string name="triggered_motion_detected">Movimento detetado</string>
+    <string name="triggered_auth_hint">Autentica-te para parar o alarme.</string>
+    <string name="alarm_action_unlock_disarm">DESBLOQUEAR E DESATIVAR</string>
+    <string name="alarm_action_arm">ATIVAR ALARME</string>
+    <string name="alarm_action_cancel_countdown">CANCELAR · %1$ds</string>
+    <string name="alarm_action_cancel_calibration">CANCELAR CALIBRAÇÃO</string>
+    <string name="alarm_action_disarm">DESATIVAR</string>
+    <string name="alarm_action_close">FECHAR</string>
+    <string name="security_pin_required">PIN necessário</string>
+    <string name="security_pin_setup_required">Define um PIN antes de ativar o alarme.</string>
+    <string name="security_set_pin">Definir PIN</string>
+    <string name="security_set_pin_hint">Escolhe um PIN de 4 a 6 dígitos. Não é guardado em texto simples.</string>
+    <string name="security_confirm_pin">Confirmar PIN</string>
+    <string name="security_save_pin">Guardar</string>
+    <string name="security_cancel">Cancelar</string>
+    <string name="security_unlock_title">Desativar alarme</string>
+    <string name="security_unlock_pin_or_biometric">Introduz o PIN ou usa a biometria.</string>
+    <string name="security_unlock_pin_only">Introduz o PIN.</string>
+    <string name="security_use_biometric">Usar biometria</string>
+    <string name="security_unlock">Desbloquear</string>
+    <string name="security_close">Fechar</string>
+    <string name="security_wrong_pin">PIN incorreto.</string>
+    <string name="security_biometric_failed">A autenticação biométrica falhou.</string>
+    <string name="security_biometric_prompt_title">Desativar Tabletop Alarm</string>
+    <string name="security_biometric_prompt_subtitle">Confirma a tua identidade</string>
+    <string name="security_use_pin">Usar PIN</string>
+</resources>

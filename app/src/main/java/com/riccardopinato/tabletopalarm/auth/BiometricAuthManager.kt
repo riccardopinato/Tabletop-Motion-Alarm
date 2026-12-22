@@ -5,6 +5,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.riccardopinato.tabletopalarm.R
 
 class BiometricAuthManager(
     private val activity: FragmentActivity
@@ -67,10 +68,10 @@ class BiometricAuthManager(
                 .PromptInfo
                 .Builder()
                 .setTitle(
-                    "Disattiva Tabletop Alarm"
+                    activity.getString(R.string.security_biometric_prompt_title)
                 )
                 .setSubtitle(
-                    "Conferma la tua identità"
+                    activity.getString(R.string.security_biometric_prompt_subtitle)
                 )
                 .setAllowedAuthenticators(
                     BiometricManager
@@ -78,7 +79,7 @@ class BiometricAuthManager(
                         .BIOMETRIC_STRONG
                 )
                 .setNegativeButtonText(
-                    "Usa PIN"
+                    activity.getString(R.string.security_use_pin)
                 )
                 .build()
 
