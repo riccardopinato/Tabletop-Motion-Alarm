@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,7 @@ fun TabletopAlarmRoot(
     }
 
     var unlockError by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<Int?>(null)
     }
 
     fun completeDisarm() {
@@ -214,10 +215,11 @@ fun TabletopAlarmRoot(
     }
 
     if (showUnlock) {
+        val errorRes = unlockError
         UnlockDialog(
             biometricAvailable = biometricAuthManager.isAvailable(),
             biometricEnabled = settings.biometricEnabled,
-            error = unlockError,
+            error = if (errorRes != null) stringResource(errorRes) else null,
             onDismiss = {
                 showUnlock = false
                 unlockError = null
@@ -227,7 +229,7 @@ fun TabletopAlarmRoot(
                     if (container.securityRepository.verifyPin(pin)) {
                         completeDisarm()
                     } else {
-                        unlockError = context.getString(R.string.security_wrong_pin)
+                        unlockError = R.string.security_wrong_pin
                     }
                 }
             },
@@ -237,7 +239,7 @@ fun TabletopAlarmRoot(
                         completeDisarm()
                     } else {
                         unlockError =
-                            context.getString(R.string.security_biometric_failed)
+                            R.string.security_biometric_failed
                     }
                 }
             }
