@@ -9,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.riccardopinato.tabletopalarm.R
 
 @Composable
 fun PermissionInfoDialog(
@@ -21,7 +23,7 @@ fun PermissionInfoDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Permessi necessari")
+            Text(stringResource(R.string.permission_title))
         },
         text = {
             Column(
@@ -29,20 +31,20 @@ fun PermissionInfoDialog(
                     Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    "Tabletop Motion Alarm richiede solo i permessi indispensabili alle funzioni che hai attivato."
+                    stringResource(R.string.permission_intro)
                 )
 
                 if (needsCamera) {
                     PermissionExplanation(
-                        title = "FLASH LED",
-                        text = "Il permesso Fotocamera serve esclusivamente per controllare la torcia. L'app non scatta foto e non registra video."
+                        title = stringResource(R.string.permission_flash_title),
+                        text = stringResource(R.string.permission_flash_body)
                     )
                 }
 
                 if (needsNotifications) {
                     PermissionExplanation(
-                        title = "NOTIFICHE",
-                        text = "Servono per mostrare quando la protezione è attiva e quando viene rilevato movimento."
+                        title = stringResource(R.string.permission_notifications_title),
+                        text = stringResource(R.string.permission_notifications_body)
                     )
                 }
             }
@@ -51,14 +53,14 @@ fun PermissionInfoDialog(
             Button(
                 onClick = onContinue
             ) {
-                Text("Continua")
+                Text(stringResource(R.string.permission_continue))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss
             ) {
-                Text("Annulla")
+                Text(stringResource(R.string.permission_cancel))
             }
         }
     )

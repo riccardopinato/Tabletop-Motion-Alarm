@@ -108,7 +108,7 @@ class ArmPermissionTest {
 
     private fun denyCamera(activity: MainActivity) {
         val dialog = checkNotNull(ShadowDialog.getLatestDialog())
-        click(checkNotNull(dialog.window).decorView, "Continua")
+        click(checkNotNull(dialog.window).decorView, activity.getString(R.string.permission_continue))
         val request = checkNotNull(shadowOf(activity).lastRequestedPermission)
         assertArrayEquals(arrayOf(Manifest.permission.CAMERA), request.requestedPermissions)
         activity.onRequestPermissionsResult(

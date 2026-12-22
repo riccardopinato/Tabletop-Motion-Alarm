@@ -1,0 +1,26 @@
+<resources>
+    <string name="about_back">‹ Back</string>
+    <string name="about_title">About and privacy</string>
+    <string name="about_how_title">How it works</string>
+    <string name="about_how_body">When you arm protection, the app uses the device’s motion sensors to detect movement or lifting. If significant movement is detected, it can trigger a siren, vibration and the LED flash according to your settings.</string>
+    <string name="about_data_title">Data and privacy</string>
+    <string name="about_data_body">Motion detection is processed on the device. The app does not record audio, use location or take photographs. Event history stays in the app’s local storage.</string>
+    <string name="about_camera_title">Camera</string>
+    <string name="about_camera_body">Camera permission is used exclusively to control the torch/LED flash through Android APIs. Tabletop Motion Alarm does not use the camera to capture images or video.</string>
+    <string name="about_account_title">No account</string>
+    <string name="about_account_body">Tabletop Motion Alarm does not require registration or login. Its main functions operate locally on the device and do not depend on a proprietary account.</string>
+    <string name="about_backup_title">Android backup</string>
+    <string name="about_backup_body">Non-sensitive settings may be included in Android backup or device-transfer mechanisms. The PIN, PIN hash and event history are excluded from backup.</string>
+    <string name="about_fgs_title">Foreground service</string>
+    <string name="about_fgs_body">When you arm the alarm, a foreground service starts with an ongoing notification. This is necessary to continue monitoring sensors while the screen is off or the app is not visible. The service ends when you disarm protection.</string>
+    <string name="about_limits_title">Limitations</string>
+    <string name="about_limits_body">The app is a local deterrent and alerting tool. It cannot physically prevent theft, the device being turned off, the app being force-stopped or other actions performed through the operating system.</string>
+    <string name="permission_title">Required permissions</string>
+    <string name="permission_intro">Tabletop Motion Alarm requests only the permissions needed for the features you have enabled.</string>
+    <string name="permission_flash_title">LED FLASH</string>
+    <string name="permission_flash_body">Camera permission is used exclusively to control the torch. The app does not take photos or record video.</string>
+    <string name="permission_notifications_title">NOTIFICATIONS</string>
+    <string name="permission_notifications_body">These show when protection is active and when movement is detected.</string>
+    <string name="permission_continue">Continue</string>
+    <string name="permission_cancel">Cancel</string>
+</resources>
