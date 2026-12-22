@@ -1,0 +1,29 @@
+<resources>
+    <string name="triggered_alarm_title">ALARM</string>
+    <string name="triggered_motion_detected">Motion detected</string>
+    <string name="triggered_auth_hint">Authenticate to stop the alarm.</string>
+    <string name="alarm_action_unlock_disarm">UNLOCK AND DISARM</string>
+    <string name="alarm_action_arm">ARM ALARM</string>
+    <string name="alarm_action_cancel_countdown">CANCEL · %1$ds</string>
+    <string name="alarm_action_cancel_calibration">CANCEL CALIBRATION</string>
+    <string name="alarm_action_disarm">DISARM</string>
+    <string name="alarm_action_close">CLOSE</string>
+    <string name="security_pin_required">PIN required</string>
+    <string name="security_pin_setup_required">Set a PIN before arming the alarm.</string>
+    <string name="security_set_pin">Set PIN</string>
+    <string name="security_set_pin_hint">Choose a 4–6 digit PIN. It is not stored in plain text.</string>
+    <string name="security_confirm_pin">Confirm PIN</string>
+    <string name="security_save_pin">Save</string>
+    <string name="security_cancel">Cancel</string>
+    <string name="security_unlock_title">Disarm alarm</string>
+    <string name="security_unlock_pin_or_biometric">Enter your PIN or use biometrics.</string>
+    <string name="security_unlock_pin_only">Enter your PIN.</string>
+    <string name="security_use_biometric">Use biometrics</string>
+    <string name="security_unlock">Unlock</string>
+    <string name="security_close">Close</string>
+    <string name="security_wrong_pin">Incorrect PIN.</string>
+    <string name="security_biometric_failed">Biometric authentication failed.</string>
+    <string name="security_biometric_prompt_title">Disarm Tabletop Alarm</string>
+    <string name="security_biometric_prompt_subtitle">Confirm your identity</string>
+    <string name="security_use_pin">Use PIN</string>
+</resources>

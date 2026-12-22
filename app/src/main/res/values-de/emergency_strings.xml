@@ -1,0 +1,29 @@
+<resources>
+    <string name="triggered_alarm_title">ALARM</string>
+    <string name="triggered_motion_detected">Bewegung erkannt</string>
+    <string name="triggered_auth_hint">Authentifiziere dich, um den Alarm zu beenden.</string>
+    <string name="alarm_action_unlock_disarm">ENTSPERREN UND DEAKTIVIEREN</string>
+    <string name="alarm_action_arm">ALARM AKTIVIEREN</string>
+    <string name="alarm_action_cancel_countdown">ABBRECHEN · %1$ds</string>
+    <string name="alarm_action_cancel_calibration">KALIBRIERUNG ABBRECHEN</string>
+    <string name="alarm_action_disarm">DEAKTIVIEREN</string>
+    <string name="alarm_action_close">SCHLIESSEN</string>
+    <string name="security_pin_required">PIN erforderlich</string>
+    <string name="security_pin_setup_required">Lege eine PIN fest, bevor du den Alarm aktivierst.</string>
+    <string name="security_set_pin">PIN festlegen</string>
+    <string name="security_set_pin_hint">Wähle eine 4- bis 6-stellige PIN. Sie wird nicht im Klartext gespeichert.</string>
+    <string name="security_confirm_pin">PIN bestätigen</string>
+    <string name="security_save_pin">Speichern</string>
+    <string name="security_cancel">Abbrechen</string>
+    <string name="security_unlock_title">Alarm deaktivieren</string>
+    <string name="security_unlock_pin_or_biometric">Gib deine PIN ein oder nutze die biometrische Anmeldung.</string>
+    <string name="security_unlock_pin_only">Gib deine PIN ein.</string>
+    <string name="security_use_biometric">Biometrie verwenden</string>
+    <string name="security_unlock">Entsperren</string>
+    <string name="security_close">Schließen</string>
+    <string name="security_wrong_pin">Falsche PIN.</string>
+    <string name="security_biometric_failed">Biometrische Authentifizierung fehlgeschlagen.</string>
+    <string name="security_biometric_prompt_title">Tabletop Alarm deaktivieren</string>
+    <string name="security_biometric_prompt_subtitle">Bestätige deine Identität</string>
+    <string name="security_use_pin">PIN verwenden</string>
+</resources>

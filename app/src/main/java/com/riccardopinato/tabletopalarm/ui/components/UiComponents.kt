@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.riccardopinato.tabletopalarm.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,14 +95,14 @@ fun SetPinDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Imposta PIN") },
+        title = { Text(stringResource(R.string.security_set_pin)) },
         text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Scegli un PIN da 4 a 6 cifre. " +
-                        "Non viene salvato in chiaro."
+                    stringResource(R.string.security_set_pin_hint)
                 )
 
                 OutlinedTextField(
@@ -123,7 +127,7 @@ fun SetPinDialog(
                             confirm = it
                         }
                     },
-                    label = { Text("Conferma PIN") },
+                    label = { Text(stringResource(R.string.security_confirm_pin)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -137,12 +141,12 @@ fun SetPinDialog(
                 enabled = valid,
                 onClick = { onSave(pin) }
             ) {
-                Text("Salva")
+                Text(stringResource(R.string.security_save_pin))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Annulla")
+                Text(stringResource(R.string.security_cancel))
             }
         }
     )
@@ -161,12 +165,18 @@ fun UnlockDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Disattiva allarme") },
+        title = { Text(stringResource(R.string.security_unlock_title)) },
         text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Inserisci il PIN oppure usa la biometria.")
+                Text(
+                    stringResource(
+                        if (biometricEnabled && biometricAvailable) R.string.security_unlock_pin_or_biometric
+                        else R.string.security_unlock_pin_only
+                    )
+                )
 
                 OutlinedTextField(
                     value = pin,
@@ -196,7 +206,7 @@ fun UnlockDialog(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onBiometric
                     ) {
-                        Text("Usa biometria")
+                        Text(stringResource(R.string.security_use_biometric))
                     }
                 }
             }
@@ -206,12 +216,12 @@ fun UnlockDialog(
                 enabled = pin.length in 4..6,
                 onClick = { onPinSubmit(pin) }
             ) {
-                Text("Sblocca")
+                Text(stringResource(R.string.security_unlock))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Chiudi")
+                Text(stringResource(R.string.security_close))
             }
         }
     )

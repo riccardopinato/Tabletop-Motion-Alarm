@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.riccardopinato.tabletopalarm.AppContainer
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.auth.BiometricAuthManager
 import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
@@ -226,7 +227,7 @@ fun TabletopAlarmRoot(
                     if (container.securityRepository.verifyPin(pin)) {
                         completeDisarm()
                     } else {
-                        unlockError = "PIN non corretto."
+                        unlockError = context.getString(R.string.security_wrong_pin)
                     }
                 }
             },
@@ -236,7 +237,7 @@ fun TabletopAlarmRoot(
                         completeDisarm()
                     } else {
                         unlockError =
-                            "Autenticazione biometrica non riuscita."
+                            context.getString(R.string.security_biometric_failed)
                     }
                 }
             }

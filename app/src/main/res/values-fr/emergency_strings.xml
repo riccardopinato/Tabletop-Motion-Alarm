@@ -1,0 +1,29 @@
+<resources>
+    <string name="triggered_alarm_title">ALARME</string>
+    <string name="triggered_motion_detected">Mouvement détecté</string>
+    <string name="triggered_auth_hint">Authentifiez-vous pour arrêter l’alarme.</string>
+    <string name="alarm_action_unlock_disarm">DÉVERROUILLER ET DÉSACTIVER</string>
+    <string name="alarm_action_arm">ACTIVER L’ALARME</string>
+    <string name="alarm_action_cancel_countdown">ANNULER · %1$ds</string>
+    <string name="alarm_action_cancel_calibration">ANNULER L’ÉTALONNAGE</string>
+    <string name="alarm_action_disarm">DÉSACTIVER</string>
+    <string name="alarm_action_close">FERMER</string>
+    <string name="security_pin_required">Code PIN requis</string>
+    <string name="security_pin_setup_required">Définissez un code PIN avant d’activer l’alarme.</string>
+    <string name="security_set_pin">Définir le PIN</string>
+    <string name="security_set_pin_hint">Choisissez un code PIN de 4 à 6 chiffres. Il n’est pas stocké en clair.</string>
+    <string name="security_confirm_pin">Confirmer le PIN</string>
+    <string name="security_save_pin">Enregistrer</string>
+    <string name="security_cancel">Annuler</string>
+    <string name="security_unlock_title">Désactiver l’alarme</string>
+    <string name="security_unlock_pin_or_biometric">Saisissez votre code PIN ou utilisez la biométrie.</string>
+    <string name="security_unlock_pin_only">Saisissez votre code PIN.</string>
+    <string name="security_use_biometric">Utiliser la biométrie</string>
+    <string name="security_unlock">Déverrouiller</string>
+    <string name="security_close">Fermer</string>
+    <string name="security_wrong_pin">Code PIN incorrect.</string>
+    <string name="security_biometric_failed">L’authentification biométrique a échoué.</string>
+    <string name="security_biometric_prompt_title">Désactiver Tabletop Alarm</string>
+    <string name="security_biometric_prompt_subtitle">Confirmez votre identité</string>
+    <string name="security_use_pin">Utiliser le PIN</string>
+</resources>
