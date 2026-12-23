@@ -11,15 +11,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.Channel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import kotlin.math.max
 
-class EventRepository(context: Context) {
+class EventRepository internal constructor(
+    context: Context,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long
+) {
+    constructor(context: Context) : this(
+        context,
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        { System.currentTimeMillis() }
+    )
 
     private val file =
         File(
@@ -30,14 +38,14 @@ class EventRepository(context: Context) {
     private val atomicFile =
         AtomicFile(file)
 
-    private val scope =
-        CoroutineScope(
-            SupervisorJob() +
-                Dispatchers.IO
-        )
+    private sealed interface Operation {
+        data class Add(val type: AlarmEventType, val detail: String, val timestamp: Long) : Operation
+        data object Clear : Operation
+    }
 
-    private val mutex =
-        Mutex()
+    // FIFO admission before IO dispatch: a prior add cannot reappear after clear.
+    // Low-frequency alarm lifecycle transitions, not sensor samples.
+    private val operations = Channel<Operation>(Channel.UNLIMITED)
 
     private val _events =
         MutableStateFlow(
@@ -52,72 +60,54 @@ class EventRepository(context: Context) {
 
     val clearFailed: StateFlow<Boolean> = _clearFailed.asStateFlow()
 
-    fun add(
-        type: AlarmEventType,
-        detail: String = ""
-    ) {
+    init {
         scope.launch {
-            mutex.withLock {
-                val now =
-                    System.currentTimeMillis()
-
-                val event =
-                    AlarmEvent(
-                        id =
-                            nextEventId(
-                                now
-                            ),
-                        timestamp =
-                            now,
-                        type =
-                            type,
-                        detail =
-                            detail
-                    )
-
-                val updated =
-                    (
-                        listOf(event) +
-                            _events.value
-                        )
-                        .take(
-                            MAX_EVENTS
-                        )
-
-                try {
-                    persist(updated)
-                    _events.value = updated
-                } catch (_: IOException) {
-                    // History is best effort. A full disk must not crash the
-                    // service or present the uncommitted event as saved.
-                    android.util.Log.w("TabletopAlarm", "Event history write failed")
+            for (operation in operations) {
+                when (operation) {
+                    is Operation.Add -> addCommitted(operation)
+                    Operation.Clear -> clearCommitted()
                 }
             }
+        }.invokeOnCompletion { operations.close() }
+    }
+
+    fun add(type: AlarmEventType, detail: String = "") {
+        if (operations.trySend(Operation.Add(type, detail, clock())).isFailure) {
+            android.util.Log.w("TabletopAlarm", "Event history queue unavailable")
         }
     }
 
     fun clear() {
-        scope.launch {
-            mutex.withLock {
-                try {
-                    persist(emptyList())
-                    // AtomicFile.finishWrite() may log a rename failure instead of
-                    // throwing. Confirm the committed file before reporting deletion.
-                    val committed = atomicFile.openRead()
-                        .bufferedReader(Charsets.UTF_8)
-                        .use { it.readText() }
-                    if (committed != "[]") {
-                        throw IOException("Event history deletion not confirmed")
-                    }
-                    _events.value = emptyList()
-                    _clearFailed.value = false
-                } catch (_: IOException) {
-                    // Preserve the last known history and offer retry; never crash
-                    // the caller or advertise an unconfirmed deletion.
-                    _clearFailed.value = true
-                    android.util.Log.w("TabletopAlarm", "Event history deletion failed")
-                }
-            }
+        if (operations.trySend(Operation.Clear).isFailure) {
+            _clearFailed.value = true
+            android.util.Log.w("TabletopAlarm", "Event history deletion queue unavailable")
+        }
+    }
+
+    private fun addCommitted(operation: Operation.Add) {
+        val event = AlarmEvent(
+            id = nextEventId(operation.timestamp),
+            timestamp = operation.timestamp,
+            type = operation.type,
+            detail = operation.detail
+        )
+        val updated = (listOf(event) + _events.value).take(MAX_EVENTS)
+        try {
+            persist(updated)
+            _events.value = updated
+        } catch (_: IOException) {
+            android.util.Log.w("TabletopAlarm", "Event history write failed")
+        }
+    }
+
+    private fun clearCommitted() {
+        try {
+            persist(emptyList())
+            _events.value = emptyList()
+            _clearFailed.value = false
+        } catch (_: IOException) {
+            _clearFailed.value = true
+            android.util.Log.w("TabletopAlarm", "Event history deletion failed")
         }
     }
 
@@ -245,17 +235,14 @@ class EventRepository(context: Context) {
             )
         }
 
+        val expected = array.toString()
         val output =
             atomicFile
                 .startWrite()
 
         try {
             output.write(
-                array
-                    .toString()
-                    .toByteArray(
-                        Charsets.UTF_8
-                    )
+                expected.toByteArray(Charsets.UTF_8)
             )
 
             atomicFile
@@ -273,6 +260,13 @@ class EventRepository(context: Context) {
 
             throw throwable
         }
+
+        // finishWrite may log rename failure instead of throwing. Confirm disk
+        // content for additions as well as deletion before publishing UI state.
+        val committed = atomicFile.openRead()
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        if (committed != expected) throw IOException("Event history write not confirmed")
     }
 
     private companion object {
