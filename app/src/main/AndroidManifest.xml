@@ -46,6 +46,39 @@
             </intent-filter>
         </activity>
 
+        <!-- Only our immutable widget PendingIntent enters this private Activity. -->
+        <activity
+            android:name=".widget.WidgetArmActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <receiver
+            android:name=".widget.ArmWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_arm_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/arm_widget_info" />
+        </receiver>
+
+        <!-- Platform-only activation; the only declared policy is force-lock. -->
+        <receiver
+            android:name=".security.AutoLockAdminReceiver"
+            android:description="@string/auto_lock_admin_explanation"
+            android:exported="true"
+            android:label="@string/auto_lock_admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/auto_lock_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".service.AlarmForegroundService"
             android:exported="false"

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Bloquear o ecrã após ativar o alarme</string>
+    <string name="auto_lock_explanation">Opcional. Apenas após confirmar a ativação. O Android pode exigir o PIN, a palavra-passe ou o padrão do dispositivo para desbloquear.</string>
+    <string name="auto_lock_admin_label">Tabletop: bloqueio do ecrã</string>
+    <string name="auto_lock_admin_explanation">Permita que o Tabletop solicite o bloqueio do ecrã apenas após ativar um novo alarme com sucesso. A notificação continua sujeita às definições do Android. Não altera o PIN nem elimina dados. Revogue a permissão no Perfil ou nas definições do Android antes de desinstalar.</string>
+    <string name="auto_lock_revoke">Revogar permissão de bloqueio</string>
+    <string name="auto_lock_not_applied">Bloqueio não executado ou definição não confirmada. Verifique o Perfil e as definições do Android.</string>
+    <string name="auto_lock_unavailable">Requer Android 11 ou posterior e um perfil compatível com o bloqueio via administração.</string>
+    <string name="auto_lock_privacy">O bloqueio automático está desativado por predefinição e requer consentimento e permissão de administrador do Android exclusivamente para bloquear o ecrã. Não altera credenciais, notificações, dados nem outras definições; o consentimento local está excluído da cópia de segurança. Ao desbloquear, o Android pode exigir a credencial do dispositivo. Revogue a permissão antes de desinstalar.</string>
+</resources>

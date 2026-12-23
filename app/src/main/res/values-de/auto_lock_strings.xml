@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Bildschirm nach dem Scharfschalten sperren</string>
+    <string name="auto_lock_explanation">Optional. Erst nach bestätigter Aktivierung. Zum Entsperren kann Android Geräte-PIN, Passwort oder Muster verlangen.</string>
+    <string name="auto_lock_admin_label">Tabletop: Bildschirmsperre</string>
+    <string name="auto_lock_admin_explanation">Tabletop darf den Bildschirm nur nach erfolgreichem Scharfschalten eines neuen Alarms sperren. Die Benachrichtigung bleibt von den Android-Einstellungen abhängig. Keine PIN-Änderung oder Datenlöschung. Widerrufen Sie die Berechtigung vor der Deinstallation im Profil oder in den Android-Einstellungen.</string>
+    <string name="auto_lock_revoke">Berechtigung zur Bildschirmsperre widerrufen</string>
+    <string name="auto_lock_not_applied">Bildschirmsperre nicht ausgeführt oder Einstellung nicht bestätigt. Profil und Android-Einstellungen prüfen.</string>
+    <string name="auto_lock_unavailable">Erfordert Android 11 oder neuer und ein Profil mit Unterstützung für die Bildschirmsperre per Geräteadministrator.</string>
+    <string name="auto_lock_privacy">Die automatische Sperre ist standardmäßig deaktiviert und erfordert Ihre Zustimmung sowie die Android-Geräteadministrator-Berechtigung ausschließlich zur Bildschirmsperre. Zugangsdaten, Benachrichtigungen, Daten und sonstige Einstellungen bleiben unverändert; die lokale Zustimmung wird nicht gesichert. Zum Entsperren kann die Geräteanmeldung erforderlich sein. Widerrufen Sie die Berechtigung vor der Deinstallation.</string>
+</resources>

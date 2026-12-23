@@ -1,6 +1,11 @@
 package com.riccardopinato.tabletopalarm
 
 import android.Manifest
+import android.content.Intent
+import android.appwidget.AppWidgetManager
+import com.riccardopinato.tabletopalarm.widget.ArmWidgetProvider
+import com.riccardopinato.tabletopalarm.widget.WidgetArmActivity
+import com.riccardopinato.tabletopalarm.widget.WidgetArmRequest
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -65,8 +70,12 @@ class ArmPermissionTest {
         error("Compose action not available: $label; seen=$seen")
     }
 
+    private enum class ArmEntry { BUTTON, WIDGET, FORGED_PUBLIC }
+
     @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
-    private fun launch(vibrate: Boolean, flash: Boolean, camera: Boolean, check: (MainActivity) -> Unit) {
+    private fun launch(vibrate: Boolean, flash: Boolean, camera: Boolean,
+        entry: ArmEntry = ArmEntry.BUTTON, pinConfigured: Boolean = true,
+        initialPhase: AlarmPhase = AlarmPhase.DISARMED, check: (MainActivity) -> Unit) {
         AlarmStateStore.reset()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.VIBRATE)
         shadowOf(app).denyPermissions(Manifest.permission.CAMERA)
@@ -86,20 +95,34 @@ class ArmPermissionTest {
                 setVibrationEnabled(vibrate)
                 setFlashEnabled(flash)
             }
-            app.container.securityRepository.setPin("1234")
+            if (pinConfigured) app.container.securityRepository.setPin("1234")
+            else app.container.securityRepository.clearPin()
         }
+        AlarmStateStore.update(AlarmRuntimeState(phase = initialPhase))
         WindowRecomposerPolicy.withFactory({ view ->
             view.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate)
-        }) { activate(check) }
+        }) { activate(check, entry) }
     }
 
-    private fun activate(check: (MainActivity) -> Unit) {
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+    private fun activate(check: (MainActivity) -> Unit, entry: ArmEntry) {
+        shadowOf(app).clearStartedServices()
+        val controller = when (entry) {
+            ArmEntry.BUTTON -> Robolectric.buildActivity(MainActivity::class.java)
+            ArmEntry.WIDGET -> {
+                val manager = AppWidgetManager.getInstance(app)
+                val id = shadowOf(manager).createWidget(ArmWidgetProvider::class.java, R.layout.widget_arm)
+                Robolectric.buildActivity(WidgetArmActivity::class.java, WidgetArmRequest.intent(app, id))
+            }
+            ArmEntry.FORGED_PUBLIC -> Robolectric.buildActivity(MainActivity::class.java,
+                Intent(app, MainActivity::class.java).setAction(WidgetArmRequest.ACTION))
+        }.setup()
         try {
             val activity = controller.get()
             repeat(10) { advance() }
-            shadowOf(app).clearStartedServices()
-            click(activity.window.decorView, activity.getString(R.string.alarm_action_arm))
+            if (entry == ArmEntry.BUTTON) {
+                shadowOf(app).clearStartedServices()
+                click(activity.window.decorView, activity.getString(R.string.alarm_action_arm))
+            } else repeat(30) { advance() }
             check(activity)
         } finally {
             controller.pause().stop().destroy()
@@ -126,6 +149,33 @@ class ArmPermissionTest {
         deniedCameraDoesNotEnableAnyOtherOutput()
         lostOutputCanStillBeUnlockedWithoutAccelerometer()
         lockedRecoveryAcceptsOnlyTheCorrectPinEvenWithNoAccelerometer()
+        widgetUsesSameGuardsAndPublicIntentCannotArm()
+    }
+
+    private fun widgetUsesSameGuardsAndPublicIntentCannotArm() {
+        launch(vibrate = true, flash = false, camera = false, entry = ArmEntry.WIDGET) {
+            assertEquals(2, checkNotNull(shadowOf(app).nextStartedService).getIntExtra("allowed_outputs", -1))
+            assertNull(shadowOf(app).nextStartedService)
+        }
+        launch(vibrate = false, flash = false, camera = false, entry = ArmEntry.WIDGET) {
+            assertNull(shadowOf(app).nextStartedService)
+        }
+        launch(vibrate = true, flash = false, camera = false, entry = ArmEntry.WIDGET, pinConfigured = false) {
+            assertNull(shadowOf(app).nextStartedService)
+        }
+        launch(vibrate = true, flash = false, camera = false, entry = ArmEntry.WIDGET, initialPhase = AlarmPhase.ARMED) {
+            assertNull(shadowOf(app).nextStartedService)
+            assertEquals(AlarmPhase.ARMED, AlarmStateStore.state.value.phase)
+            runBlocking {
+                // The same admission guard used by either PIN dialog rejects a stale save.
+                assertFalse(app.container.securityRepository.setPinIfDisarmed("5678"))
+                assertTrue(app.container.securityRepository.verifyPin("1234"))
+                assertFalse(app.container.securityRepository.verifyPin("5678"))
+            }
+        }
+        launch(vibrate = true, flash = false, camera = false, entry = ArmEntry.FORGED_PUBLIC) {
+            assertNull(shadowOf(app).nextStartedService)
+        }
     }
 
     private fun noConfiguredOutputDoesNotLaunchService() {

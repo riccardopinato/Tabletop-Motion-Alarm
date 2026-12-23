@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Lock screen after arming</string>
+    <string name="auto_lock_explanation">Optional. Only after confirmed arming. Android may require the device PIN, password or pattern to unlock.</string>
+    <string name="auto_lock_admin_label">Tabletop: screen lock</string>
+    <string name="auto_lock_admin_explanation">Allow Tabletop to request screen lock only after a new alarm has been successfully armed. The notification remains subject to Android settings. No PIN changes or data deletion. Revoke this permission in Profile or Android settings before uninstalling.</string>
+    <string name="auto_lock_revoke">Revoke screen lock permission</string>
+    <string name="auto_lock_not_applied">Screen lock not performed or setting not confirmed. Check Profile and Android settings.</string>
+    <string name="auto_lock_unavailable">Requires Android 11 or later and a profile supporting device-admin screen lock.</string>
+    <string name="auto_lock_privacy">Automatic locking is off by default and requires your consent and Android device-admin permission only to lock the screen. It does not change credentials, notifications, data or other settings; local consent is excluded from backup. Locking may require the device credential on wake. Revoke permission before uninstalling.</string>
+</resources>

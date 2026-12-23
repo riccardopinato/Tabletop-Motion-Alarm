@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +63,9 @@ private data class BottomDestination(
 @Composable
 fun TabletopAlarmRoot(
     container: AppContainer,
-    biometricAuthManager: BiometricAuthManager
+    biometricAuthManager: BiometricAuthManager,
+    widgetArmPending: Boolean = false,
+    onWidgetArmConsumed: () -> Boolean = { false }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -71,10 +74,20 @@ fun TabletopAlarmRoot(
     val runtime by
         AlarmStateStore.state.collectAsStateWithLifecycle()
 
-    val settings by
+    val settingsSnapshot by
         container.settingsRepository.settings.collectAsStateWithLifecycle(
-            initialValue = AppSettings()
+            initialValue = null
         )
+    val settings = settingsSnapshot ?: AppSettings()
+
+    // A cold widget tap must wait for actual stored settings, never defaults.
+    LaunchedEffect(widgetArmPending, settingsSnapshot, runtime.phase) {
+        if (widgetArmPending && settingsSnapshot != null &&
+            (!settings.onboardingCompleted || runtime.phase != AlarmPhase.DISARMED)
+        ) {
+            onWidgetArmConsumed()
+        }
+    }
 
     val hardware =
         remember {
@@ -136,6 +149,17 @@ fun TabletopAlarmRoot(
         val currentDestination =
             backStackEntry?.destination
 
+        LaunchedEffect(widgetArmPending, currentDestination, settingsSnapshot) {
+            if (widgetArmPending && settingsSnapshot?.onboardingCompleted == true &&
+                currentDestination != null && !currentDestination.isOn("alarm")
+            ) {
+                navController.navigate("alarm") {
+                    popUpTo(navController.graph.startDestinationId) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+        }
+
         val showBottomBar =
             destinations.any { item ->
                 currentDestination.isOn(item.route)
@@ -176,6 +200,8 @@ fun TabletopAlarmRoot(
                         securityRepository = container.securityRepository,
                         hardware = hardware,
                         runtime = runtime,
+                        widgetArmPending = widgetArmPending,
+                        onWidgetArmConsumed = onWidgetArmConsumed,
                         onRequestDisarm = {
                             showUnlock = true
                             unlockError = null

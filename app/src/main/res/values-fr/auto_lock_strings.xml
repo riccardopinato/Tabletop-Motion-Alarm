@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Verrouiller l’écran après l’armement</string>
+    <string name="auto_lock_explanation">Facultatif. Uniquement après confirmation de l’armement. Android peut exiger le code PIN, le mot de passe ou le schéma de l’appareil au déverrouillage.</string>
+    <string name="auto_lock_admin_label">Tabletop : verrouillage de l’écran</string>
+    <string name="auto_lock_admin_explanation">Autorisez Tabletop à demander le verrouillage de l’écran uniquement après l’armement réussi d’une nouvelle alarme. La notification reste soumise aux paramètres Android. Aucun changement de code PIN ni suppression de données. Révoquez cette autorisation dans Profil ou dans les paramètres Android avant la désinstallation.</string>
+    <string name="auto_lock_revoke">Révoquer l’autorisation de verrouillage</string>
+    <string name="auto_lock_not_applied">Verrouillage non effectué ou réglage non confirmé. Vérifiez le Profil et les paramètres Android.</string>
+    <string name="auto_lock_unavailable">Nécessite Android 11 ou version ultérieure et un profil compatible avec le verrouillage par administration.</string>
+    <string name="auto_lock_privacy">Le verrouillage automatique est désactivé par défaut et nécessite votre consentement et l’autorisation d’administration Android, uniquement pour verrouiller l’écran. Aucun changement des identifiants, notifications, données ou autres réglages ; le consentement local est exclu de la sauvegarde. Android peut demander le code de l’appareil au réveil. Révoquez cette autorisation avant la désinstallation.</string>
+</resources>

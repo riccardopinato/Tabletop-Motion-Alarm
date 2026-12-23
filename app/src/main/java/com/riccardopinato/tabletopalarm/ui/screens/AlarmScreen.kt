@@ -19,6 +19,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import com.riccardopinato.tabletopalarm.security.AutoLockAfterArm
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import com.riccardopinato.tabletopalarm.R
 import androidx.compose.runtime.getValue
@@ -42,6 +47,7 @@ import com.riccardopinato.tabletopalarm.model.Sensitivity
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
 import com.riccardopinato.tabletopalarm.service.AlarmRuntimeState
+import com.riccardopinato.tabletopalarm.service.AlarmStateStore
 import com.riccardopinato.tabletopalarm.ui.components.AlarmStatusCard
 import com.riccardopinato.tabletopalarm.ui.components.PermissionInfoDialog
 import com.riccardopinato.tabletopalarm.ui.components.SetPinDialog
@@ -60,31 +66,37 @@ fun AlarmScreen(
     securityRepository: SecurityRepository,
     hardware: HardwareSnapshot,
     runtime: AlarmRuntimeState,
-    onRequestDisarm: () -> Unit
+    onRequestDisarm: () -> Unit,
+    widgetArmPending: Boolean = false,
+    onWidgetArmConsumed: () -> Boolean = { false }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val settings by
-        settingsRepository.settings.collectAsStateWithLifecycle(
-            initialValue = AppSettings()
-        )
+    val settingsSnapshot by
+        settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+    val settings = settingsSnapshot ?: AppSettings()
 
-    val hasPin by
-        securityRepository.hasPin.collectAsStateWithLifecycle(
-            initialValue = false
-        )
+    val hasPinSnapshot by
+        securityRepository.hasPin.collectAsStateWithLifecycle(initialValue = null)
+    val hasPin = hasPinSnapshot == true
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
 
     var showSetPin by remember { mutableStateOf(false) }
     var showPermissionInfo by remember { mutableStateOf(false) }
 
-    fun armIfAvailable(cameraRefused: Boolean = false) {
+    DisposableEffect(context) {
+        onDispose { AutoLockAfterArm.invalidateActivity(context) }
+    }
+
+    fun armIfAvailable(cameraRefused: Boolean = false, requestAutoLock: Boolean = false) {
         val selected = AlarmOutputs.selected(settings)
         val outputs = diagnostics.availableOutputs(
             selected.copy(flash = selected.flash && !cameraRefused)
         )
         if (outputs.any) {
-            AlarmForegroundService.arm(context, outputs.mask)
+            AlarmForegroundService.arm(context, outputs.mask, requestAutoLock)
         } else {
             Toast.makeText(context, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
         }
@@ -133,7 +145,23 @@ fun AlarmScreen(
         ) {
             showPermissionInfo = true
         } else {
-            armIfAvailable()
+            armIfAvailable(requestAutoLock = true)
+        }
+    }
+
+    // Do not start a service from a receiver or a background activity. Consume a
+    // valid tap only once, then use the exact same setup/permission path as the button.
+    LaunchedEffect(widgetArmPending, settingsSnapshot, hasPinSnapshot, lifecycleState, runtime.phase) {
+        if (widgetArmPending && settingsSnapshot != null && hasPinSnapshot != null &&
+            lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+        ) {
+            val validTap = onWidgetArmConsumed()
+            if (validTap && settings.onboardingCompleted && hardware.hasAccelerometer &&
+                AlarmStateStore.state.value.phase == AlarmPhase.DISARMED &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            ) {
+                requestArm()
+            }
         }
     }
 
@@ -166,7 +194,7 @@ fun AlarmScreen(
             hardware = hardware
         )
 
-        if (!hasPin) {
+        if (hasPinSnapshot == false && runtime.phase == AlarmPhase.DISARMED) {
             UtilityPanel(
                 containerColor = MaterialTheme.colorScheme.errorContainer
             ) {
@@ -199,7 +227,8 @@ fun AlarmScreen(
         UtilityPrimaryAction(
             label = actionLabel(runtime),
             // Only starting a new alarm depends on sensor enumeration.
-            enabled = hardware.hasAccelerometer || runtime.phase != AlarmPhase.DISARMED,
+            enabled = runtime.phase != AlarmPhase.DISARMED ||
+                (hardware.hasAccelerometer && settingsSnapshot != null && hasPinSnapshot != null),
             destructive = runtime.phase == AlarmPhase.TRIGGERED,
             onClick = {
                 when (runtime.phase) {
@@ -323,12 +352,16 @@ fun AlarmScreen(
         Spacer(Modifier.height(76.dp))
     }
 
-    if (showSetPin) {
+    LaunchedEffect(runtime.phase) {
+        if (runtime.phase != AlarmPhase.DISARMED) showSetPin = false
+    }
+
+    if (showSetPin && runtime.phase == AlarmPhase.DISARMED) {
         SetPinDialog(
             onDismiss = { showSetPin = false },
             onSave = { pin ->
                 scope.launch {
-                    securityRepository.setPin(pin)
+                    securityRepository.setPinIfDisarmed(pin)
                     showSetPin = false
                 }
             }
