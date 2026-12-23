@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -322,14 +323,19 @@ fun ProfileScreen(
         )
     }
 
-    if (showSetPin) {
+    LaunchedEffect(alarmRunning) {
+        if (alarmRunning) showSetPin = false
+    }
+
+    if (showSetPin && !alarmRunning) {
         SetPinDialog(
             onDismiss = { showSetPin = false },
             onSave = { pin ->
                 scope.launch {
-                    securityRepository.setPin(pin)
+                    if (securityRepository.setPinIfDisarmed(pin)) {
+                        statusMessage = "PIN aggiornato."
+                    }
                     showSetPin = false
-                    statusMessage = "PIN aggiornato."
                 }
             }
         )

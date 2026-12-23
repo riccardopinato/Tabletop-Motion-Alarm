@@ -2,6 +2,11 @@
 package com.riccardopinato.tabletopalarm
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.riccardopinato.tabletopalarm.widget.WidgetArmRequest
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
@@ -9,7 +14,27 @@ import com.riccardopinato.tabletopalarm.auth.BiometricAuthManager
 import com.riccardopinato.tabletopalarm.ui.TabletopAlarmRoot
 import com.riccardopinato.tabletopalarm.ui.theme.TabletopAlarmTheme
 
-class MainActivity : FragmentActivity() {
+open class MainActivity : FragmentActivity() {
+
+    protected open val acceptsWidgetArm: Boolean = false
+    private var widgetArmId by mutableStateOf<Int?>(null)
+
+    private fun acceptWidgetArm(intent: Intent, fresh: Boolean) {
+        if (acceptsWidgetArm) {
+            widgetArmId = WidgetArmRequest.activeWidgetId(this, intent, fresh)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        acceptWidgetArm(intent, fresh = true)
+    }
+
+    override fun onPause() {
+        // A tap that never reached the visible arming screen must not fire later.
+        widgetArmId = null
+        super.onPause()
+    }
 
     override fun onCreate(
         savedInstanceState: Bundle?
@@ -18,6 +43,7 @@ class MainActivity : FragmentActivity() {
             savedInstanceState
         )
 
+        acceptWidgetArm(intent, fresh = savedInstanceState == null)
         enableEdgeToEdge()
 
         val container =
@@ -32,7 +58,13 @@ class MainActivity : FragmentActivity() {
                 TabletopAlarmRoot(
                     container = container,
                     biometricAuthManager =
-                        biometricAuthManager
+                        biometricAuthManager,
+                    widgetArmPending = widgetArmId != null,
+                    onWidgetArmConsumed = {
+                        val id = widgetArmId
+                        widgetArmId = null
+                        id != null && WidgetArmRequest.isBound(this, id)
+                    }
                 )
             }
         }
