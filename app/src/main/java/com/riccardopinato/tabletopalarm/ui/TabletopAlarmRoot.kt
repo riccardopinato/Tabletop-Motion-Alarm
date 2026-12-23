@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.riccardopinato.tabletopalarm.AppContainer
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.auth.BiometricAuthManager
 import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
@@ -60,7 +63,9 @@ private data class BottomDestination(
 @Composable
 fun TabletopAlarmRoot(
     container: AppContainer,
-    biometricAuthManager: BiometricAuthManager
+    biometricAuthManager: BiometricAuthManager,
+    widgetArmPending: Boolean = false,
+    onWidgetArmConsumed: () -> Boolean = { false }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -69,10 +74,20 @@ fun TabletopAlarmRoot(
     val runtime by
         AlarmStateStore.state.collectAsStateWithLifecycle()
 
-    val settings by
+    val settingsSnapshot by
         container.settingsRepository.settings.collectAsStateWithLifecycle(
-            initialValue = AppSettings()
+            initialValue = null
         )
+    val settings = settingsSnapshot ?: AppSettings()
+
+    // A cold widget tap must wait for actual stored settings, never defaults.
+    LaunchedEffect(widgetArmPending, settingsSnapshot, runtime.phase) {
+        if (widgetArmPending && settingsSnapshot != null &&
+            (!settings.onboardingCompleted || runtime.phase != AlarmPhase.DISARMED)
+        ) {
+            onWidgetArmConsumed()
+        }
+    }
 
     val hardware =
         remember {
@@ -84,7 +99,7 @@ fun TabletopAlarmRoot(
     }
 
     var unlockError by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<Int?>(null)
     }
 
     fun completeDisarm() {
@@ -134,6 +149,17 @@ fun TabletopAlarmRoot(
         val currentDestination =
             backStackEntry?.destination
 
+        LaunchedEffect(widgetArmPending, currentDestination, settingsSnapshot) {
+            if (widgetArmPending && settingsSnapshot?.onboardingCompleted == true &&
+                currentDestination != null && !currentDestination.isOn("alarm")
+            ) {
+                navController.navigate("alarm") {
+                    popUpTo(navController.graph.startDestinationId) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+        }
+
         val showBottomBar =
             destinations.any { item ->
                 currentDestination.isOn(item.route)
@@ -174,6 +200,8 @@ fun TabletopAlarmRoot(
                         securityRepository = container.securityRepository,
                         hardware = hardware,
                         runtime = runtime,
+                        widgetArmPending = widgetArmPending,
+                        onWidgetArmConsumed = onWidgetArmConsumed,
                         onRequestDisarm = {
                             showUnlock = true
                             unlockError = null
@@ -213,10 +241,11 @@ fun TabletopAlarmRoot(
     }
 
     if (showUnlock) {
+        val errorRes = unlockError
         UnlockDialog(
             biometricAvailable = biometricAuthManager.isAvailable(),
             biometricEnabled = settings.biometricEnabled,
-            error = unlockError,
+            error = if (errorRes != null) stringResource(errorRes) else null,
             onDismiss = {
                 showUnlock = false
                 unlockError = null
@@ -226,7 +255,7 @@ fun TabletopAlarmRoot(
                     if (container.securityRepository.verifyPin(pin)) {
                         completeDisarm()
                     } else {
-                        unlockError = "PIN non corretto."
+                        unlockError = R.string.security_wrong_pin
                     }
                 }
             },
@@ -236,7 +265,7 @@ fun TabletopAlarmRoot(
                         completeDisarm()
                     } else {
                         unlockError =
-                            "Autenticazione biometrica non riuscita."
+                            R.string.security_biometric_failed
                     }
                 }
             }

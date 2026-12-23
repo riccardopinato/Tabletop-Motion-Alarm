@@ -1,6 +1,15 @@
 package com.riccardopinato.tabletopalarm.ui.screens
 
 import android.Manifest
+import android.app.Activity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.riccardopinato.tabletopalarm.security.AutoLockAfterArm
+import com.riccardopinato.tabletopalarm.service.AlarmStateStore
+import com.riccardopinato.tabletopalarm.service.AlarmPhase
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +70,24 @@ fun ProfileScreen(
     alarmRunning: Boolean
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lockFailure = stringResource(R.string.auto_lock_not_applied)
+    var autoLockEnabled by remember { mutableStateOf(AutoLockAfterArm.isEnabled(context)) }
+    var adminActive by remember { mutableStateOf(AutoLockAfterArm.isAdminActive(context)) }
+
+    fun refreshAutoLock() {
+        autoLockEnabled = AutoLockAfterArm.isEnabled(context)
+        adminActive = AutoLockAfterArm.isAdminActive(context)
+    }
+
+    DisposableEffect(lifecycle, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshAutoLock()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
 
     val settings by
         settingsRepository.settings.collectAsStateWithLifecycle(
@@ -77,6 +105,23 @@ fun ProfileScreen(
 
     var statusMessage by remember {
         mutableStateOf<String?>(null)
+    }
+
+    val adminLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val accepted = result.resultCode == Activity.RESULT_OK
+        if (!AutoLockAfterArm.enableFromActivationResult(context, accepted) && accepted) {
+            // A stale/failed result cannot restore consent or revoke a later
+            // independent grant. Profile still offers explicit revocation.
+            statusMessage = lockFailure
+        }
+        refreshAutoLock()
+    }
+
+    fun disableAutoLock() {
+        if (!AutoLockAfterArm.disable(context)) statusMessage = lockFailure
+        refreshAutoLock()
     }
 
     val flashPermissionLauncher =
@@ -154,6 +199,46 @@ fun ProfileScreen(
                         }
                     }
                 )
+
+                SettingSwitchRow(
+                    title = stringResource(R.string.auto_lock_title),
+                    subtitle = stringResource(R.string.auto_lock_explanation),
+                    checked = autoLockEnabled,
+                    enabled = autoLockEnabled ||
+                        (!alarmRunning && AutoLockAfterArm.isSupported(context)),
+                    onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            disableAutoLock()
+                        } else if (AlarmStateStore.state.value.phase == AlarmPhase.DISARMED) {
+                            if (AutoLockAfterArm.isAdminActive(context)) {
+                                if (!AutoLockAfterArm.enableAfterGrant(context)) statusMessage = lockFailure
+                                refreshAutoLock()
+                            } else {
+                                try {
+                                    adminLauncher.launch(AutoLockAfterArm.activationIntent(context))
+                                } catch (_: RuntimeException) {
+                                    AutoLockAfterArm.activationCanceled()
+                                    statusMessage = lockFailure
+                                }
+                            }
+                        }
+                    }
+                )
+
+                if (adminActive) {
+                    UtilitySecondaryAction(
+                        label = stringResource(R.string.auto_lock_revoke),
+                        onClick = { disableAutoLock() }
+                    )
+                }
+
+                if (!AutoLockAfterArm.isSupported(context) && !adminActive) {
+                    Text(
+                        text = stringResource(R.string.auto_lock_unavailable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 if (!biometricAuthManager.isAvailable()) {
                     Text(
@@ -322,14 +407,19 @@ fun ProfileScreen(
         )
     }
 
-    if (showSetPin) {
+    LaunchedEffect(alarmRunning) {
+        if (alarmRunning) showSetPin = false
+    }
+
+    if (showSetPin && !alarmRunning) {
         SetPinDialog(
             onDismiss = { showSetPin = false },
             onSave = { pin ->
                 scope.launch {
-                    securityRepository.setPin(pin)
+                    if (securityRepository.setPinIfDisarmed(pin)) {
+                        statusMessage = "PIN aggiornato."
+                    }
                     showSetPin = false
-                    statusMessage = "PIN aggiornato."
                 }
             }
         )

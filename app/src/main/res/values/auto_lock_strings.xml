@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Blocca lo schermo dopo l’armamento</string>
+    <string name="auto_lock_explanation">Facoltativo. Solo dopo l’attivazione confermata. Android può richiedere PIN, password o sequenza del dispositivo per riaprire lo schermo.</string>
+    <string name="auto_lock_admin_label">Tabletop: blocco schermo</string>
+    <string name="auto_lock_admin_explanation">Consenti a Tabletop di richiedere il blocco schermo dopo l’attivazione confermata di un nuovo allarme. La notifica resta visibile secondo Android. Non cambia il PIN e non cancella dati. Puoi revocare l’autorizzazione dal Profilo o dalle impostazioni Android, prima di disinstallare.</string>
+    <string name="auto_lock_revoke">Revoca autorizzazione al blocco</string>
+    <string name="auto_lock_not_applied">Blocco schermo non eseguito o impostazione non confermata. Controlla il Profilo e le impostazioni Android.</string>
+    <string name="auto_lock_unavailable">Richiede Android 11 o successivo e un profilo compatibile con il blocco schermo amministrativo.</string>
+    <string name="auto_lock_privacy">Il blocco automatico, disattivato per impostazione predefinita, richiede il tuo consenso e l’autorizzazione di amministratore Android al solo blocco schermo. Non altera credenziali, notifiche, dati o altre impostazioni; il consenso locale è escluso dal backup. Il blocco può richiedere la credenziale del dispositivo al risveglio. Revoca l’autorizzazione prima di disinstallare.</string>
+</resources>

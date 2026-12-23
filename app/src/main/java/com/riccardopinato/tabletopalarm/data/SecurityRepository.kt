@@ -6,6 +6,8 @@ import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.riccardopinato.tabletopalarm.service.AlarmPhase
+import com.riccardopinato.tabletopalarm.service.AlarmStateStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -26,6 +28,14 @@ class SecurityRepository(private val context: Context) {
     val hasPin: Flow<Boolean> = context.securityDataStore.data.map { prefs ->
         !prefs[Keys.pinSalt].isNullOrBlank() &&
             !prefs[Keys.pinHash].isNullOrBlank()
+    }
+
+    // A remembered dialog cannot initiate a new PIN change after protection starts.
+    // Scope: admission guard only; a write already admitted while disarmed may finish.
+    suspend fun setPinIfDisarmed(pin: String): Boolean {
+        if (AlarmStateStore.state.value.phase != AlarmPhase.DISARMED) return false
+        setPin(pin)
+        return true
     }
 
     suspend fun setPin(pin: String) {

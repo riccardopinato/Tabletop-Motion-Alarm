@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
@@ -13,15 +14,22 @@ import android.media.AudioManager
 import android.os.Looper
 import android.os.VibratorManager
 import android.util.AtomicFile
+import com.riccardopinato.tabletopalarm.data.EventRepository
+import com.riccardopinato.tabletopalarm.model.AlarmEventType
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
 import com.riccardopinato.tabletopalarm.service.AlarmForegroundService
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
 import com.riccardopinato.tabletopalarm.service.AlarmStateStore
 import java.io.File
+import java.nio.file.Files
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
 import java.time.Duration
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -543,23 +551,106 @@ class AlarmOutputServiceTest {
         assertEquals(AlarmPhase.ARMED, store.read()?.phase)
     }
 
+    private class HistoryDispatcher : CoroutineDispatcher() {
+        private val pending = ConcurrentLinkedQueue<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { pending.add(block) }
+        fun hasPending() = pending.isNotEmpty()
+        fun drain() {
+            while (true) {
+                val next = pending.poll() ?: break
+                next.run()
+            }
+        }
+    }
+
+    private fun historyFixture(directory: File, scope: CoroutineScope) = EventRepository(
+        object : ContextWrapper(app) {
+            override fun getFilesDir(): File = directory
+        }, scope, { System.currentTimeMillis() }
+    )
+
     @Test fun unwritableHistoryMustNotCrashTheLockedInterruption() {
         configure(vibration = true)
         restore(AlarmPhase.ARMED, 2)
         assertEquals(AlarmPhase.ARMED, phase)
-        val history = app.container.eventRepository
+        val originalHistory = app.container.eventRepository
         val failures = mutableListOf<Throwable>()
-        val invalidParent = File.createTempFile("events", ".tmp", app.cacheDir)
-        ReflectionHelpers.setField(history, "atomicFile", AtomicFile(File(invalidParent, "events.json")))
-        // Make an uncaught failure observable deterministically, without changing
-        // the global handler or replacing Android's AtomicFile writer.
         val observer = CoroutineExceptionHandler { _, error -> failures.add(error) }
-        ReflectionHelpers.setField(history, "scope", CoroutineScope(Dispatchers.Unconfined + observer))
-        shadowOf(vibrator).setHasVibrator(false)
-        advance(5_100)
-        assertLocked()
-        assertTrue("Uncaught history failures: $failures", failures.isEmpty())
-        assertTrue(history.events.value.isEmpty())
+        val directory = Files.createTempDirectory("tabletop-history-service-").toFile()
+        val dispatcher = HistoryDispatcher()
+        val scope = CoroutineScope(SupervisorJob() + dispatcher + observer)
+        val history = historyFixture(directory, scope)
+        val invalidParent = File.createTempFile("events", ".tmp", directory)
+        try {
+            // Start the actual FIFO consumer before injecting the failed writer.
+            dispatcher.drain()
+            ReflectionHelpers.setField(history, "atomicFile", AtomicFile(File(invalidParent, "events.json")))
+            ReflectionHelpers.setField(app.container, "eventRepository", history)
+            shadowOf(vibrator).setHasVibrator(false)
+            advance(5_100)
+            assertLocked()
+            assertTrue("Service must enqueue the failed history write", dispatcher.hasPending())
+            dispatcher.drain()
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+            assertTrue(history.events.value.isEmpty())
+        } finally {
+            ReflectionHelpers.setField(app.container, "eventRepository", originalHistory)
+            scope.cancel()
+            dispatcher.drain()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test fun failedHistoryClearRetainsEventsAndAllowsRetry() {
+        val failures = mutableListOf<Throwable>()
+        val observer = CoroutineExceptionHandler { _, error -> failures.add(error) }
+        val directory = Files.createTempDirectory("tabletop-history-clear-").toFile()
+        val dispatcher = HistoryDispatcher()
+        val scope = CoroutineScope(SupervisorJob() + dispatcher + observer)
+        val history = historyFixture(directory, scope)
+        val originalFile = ReflectionHelpers.getField<AtomicFile>(history, "atomicFile")
+        val invalidParent = File.createTempFile("events-clear", ".tmp", directory)
+        val blockedDestination = File.createTempFile("events-rename", ".tmp", directory)
+        assertTrue(blockedDestination.delete())
+        assertTrue(blockedDestination.mkdir())
+        File(blockedDestination, "fixture.txt").writeText("blocks replacement of directory")
+        try {
+            history.add(AlarmEventType.ARMED, "synthetic history")
+            dispatcher.drain()
+            val before = history.events.value
+            assertTrue(before.any { it.detail == "synthetic history" })
+            val beforeDisk = originalFile.openRead().bufferedReader().use { it.readText() }
+
+            // Real AtomicFile invalid-parent failure on user-initiated deletion.
+            ReflectionHelpers.setField(history, "atomicFile", AtomicFile(File(invalidParent, "events.json")))
+            history.clear()
+            dispatcher.drain()
+            assertTrue(history.clearFailed.value)
+            assertEquals(before, history.events.value)
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+
+            // Nonempty directory blocks rename after a staged write succeeds.
+            ReflectionHelpers.setField(history, "atomicFile", AtomicFile(blockedDestination))
+            history.clear()
+            dispatcher.drain()
+            assertTrue(history.clearFailed.value)
+            assertEquals(before, history.events.value)
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+            assertEquals(beforeDisk, originalFile.openRead().bufferedReader().use { it.readText() })
+
+            ReflectionHelpers.setField(history, "atomicFile", originalFile)
+            history.clear()
+            dispatcher.drain()
+            assertFalse(history.clearFailed.value)
+            assertTrue(history.events.value.isEmpty())
+            assertEquals("[]", originalFile.openRead().bufferedReader().use { it.readText() })
+            assertTrue("Uncaught history failures: $failures", failures.isEmpty())
+        } finally {
+            ReflectionHelpers.setField(history, "atomicFile", originalFile)
+            scope.cancel()
+            dispatcher.drain()
+            directory.deleteRecursively()
+        }
     }
 
     @Test fun interruptedGenerationCannotRestoreOrDropALock() {
