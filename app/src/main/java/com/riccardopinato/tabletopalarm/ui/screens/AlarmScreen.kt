@@ -20,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import com.riccardopinato.tabletopalarm.security.AutoLockAfterArm
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -84,13 +86,17 @@ fun AlarmScreen(
     var showSetPin by remember { mutableStateOf(false) }
     var showPermissionInfo by remember { mutableStateOf(false) }
 
-    fun armIfAvailable(cameraRefused: Boolean = false) {
+    DisposableEffect(context) {
+        onDispose { AutoLockAfterArm.invalidateActivity(context) }
+    }
+
+    fun armIfAvailable(cameraRefused: Boolean = false, requestAutoLock: Boolean = false) {
         val selected = AlarmOutputs.selected(settings)
         val outputs = diagnostics.availableOutputs(
             selected.copy(flash = selected.flash && !cameraRefused)
         )
         if (outputs.any) {
-            AlarmForegroundService.arm(context, outputs.mask)
+            AlarmForegroundService.arm(context, outputs.mask, requestAutoLock)
         } else {
             Toast.makeText(context, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
         }
@@ -139,7 +145,7 @@ fun AlarmScreen(
         ) {
             showPermissionInfo = true
         } else {
-            armIfAvailable()
+            armIfAvailable(requestAutoLock = true)
         }
     }
 

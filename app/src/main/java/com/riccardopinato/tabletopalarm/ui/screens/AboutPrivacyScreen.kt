@@ -107,6 +107,11 @@ fun AboutPrivacyScreen(
         )
 
         InfoPanel(
+            title = stringResource(R.string.auto_lock_title),
+            text = stringResource(R.string.auto_lock_privacy)
+        )
+
+        InfoPanel(
             title = stringResource(R.string.about_limits_title),
             text =
                 stringResource(R.string.about_limits_body)

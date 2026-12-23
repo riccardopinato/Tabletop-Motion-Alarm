@@ -25,6 +25,7 @@ import com.riccardopinato.tabletopalarm.model.AppSettings
 import com.riccardopinato.tabletopalarm.sensor.MotionCalibration
 import com.riccardopinato.tabletopalarm.sensor.MotionDetector
 import com.riccardopinato.tabletopalarm.sensor.MotionTrigger
+import com.riccardopinato.tabletopalarm.security.AutoLockAfterArm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +63,7 @@ class AlarmForegroundService : Service() {
     private var outputCheck: Job? = null
     private var outputs = AlarmOutputs.fromMask(0)
     private var unlockRequired = false
+    private var lockAttemptToken: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -85,7 +87,7 @@ class AlarmForegroundService : Service() {
         startId: Int
     ): Int {
         when (intent?.action) {
-            ACTION_ARM -> beginArming(intent.getIntExtra(EXTRA_OUTPUTS, 0))
+            ACTION_ARM -> beginArming(intent.getIntExtra(EXTRA_OUTPUTS, 0), intent.getStringExtra(EXTRA_AUTO_LOCK_REQUEST))
             ACTION_DISARM -> disarm()
             null -> restorePersistedSession()
         }
@@ -93,15 +95,17 @@ class AlarmForegroundService : Service() {
         return START_STICKY
     }
 
-    private fun beginArming(outputMask: Int) {
+    private fun beginArming(outputMask: Int, lockToken: String?) {
         if (
             AlarmStateStore.state
                 .value.phase !=
             AlarmPhase.DISARMED
         ) {
+            AutoLockAfterArm.cancel(lockToken)
             return
         }
 
+        lockAttemptToken = lockToken
         AlarmStateStore.update(
             AlarmRuntimeState(
                 phase = AlarmPhase.ARMING,
@@ -272,6 +276,27 @@ class AlarmForegroundService : Service() {
                         "Il movimento del telefono " +
                             "farà scattare l'allarme."
                     )
+                    // Only the fresh, successfully persisted session can request
+                    // a one-shot lock, after the ongoing notification is posted.
+                    val lockToken = lockAttemptToken
+                    lockAttemptToken = null
+                    if (lockToken != null) {
+                        val monitorPermitted = runCatching {
+                            notificationManager.areNotificationsEnabled() &&
+                                notificationManager.getNotificationChannel(CHANNEL_MONITOR)?.let {
+                                    it.importance != NotificationManager.IMPORTANCE_NONE
+                                } == true
+                        }.getOrDefault(false)
+                        AutoLockAfterArm.complete(
+                            context = this,
+                            token = lockToken,
+                            fresh = recordArmedEvent,
+                            armedPersisted = true,
+                            stillArmed = AlarmStateStore.state.value.phase == AlarmPhase.ARMED,
+                            outputsAvailable = outputs.any,
+                            monitorNotificationPermitted = monitorPermitted
+                        )
+                    }
                 },
                 onMovement = {
                     trigger ->
@@ -282,6 +307,7 @@ class AlarmForegroundService : Service() {
         motionDetector = detector
 
         if (!detector.start()) {
+            cancelAutoLock()
             if (unlockRequired) {
                 failMonitoring("Accelerometro non disponibile.")
                 return
@@ -421,7 +447,13 @@ class AlarmForegroundService : Service() {
         return true
     }
 
+    private fun cancelAutoLock() {
+        AutoLockAfterArm.cancel(lockAttemptToken)
+        lockAttemptToken = null
+    }
+
     private fun stopMonitoring() {
+        cancelAutoLock()
         armingJob?.cancel()
         armingJob = null
         outputCheck?.cancel()
@@ -716,6 +748,7 @@ class AlarmForegroundService : Service() {
 
 
     private fun restorePersistedSession() {
+        cancelAutoLock()
         val persisted =
             container.sessionStateRepository.read()
                 ?: run {
@@ -871,9 +904,11 @@ class AlarmForegroundService : Service() {
             "tabletop_alarm"
 
         private const val EXTRA_OUTPUTS = "allowed_outputs"
+        private const val EXTRA_AUTO_LOCK_REQUEST = "auto_lock_request"
         private const val STORAGE_ERROR = "Impossibile salvare la sessione. Controlla la memoria."
 
-        fun arm(context: Context, outputMask: Int) {
+        fun arm(context: Context, outputMask: Int, requestAutoLock: Boolean = false) {
+            val lockToken = if (requestAutoLock) AutoLockAfterArm.prepare(context) else null
             val intent =
                 Intent(
                     context,
@@ -881,12 +916,14 @@ class AlarmForegroundService : Service() {
                 ).setAction(
                     ACTION_ARM
                 ).putExtra(EXTRA_OUTPUTS, outputMask)
+                    .putExtra(EXTRA_AUTO_LOCK_REQUEST, lockToken)
 
-            ContextCompat
-                .startForegroundService(
-                    context,
-                    intent
-                )
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (error: RuntimeException) {
+                AutoLockAfterArm.cancel(lockToken)
+                throw error
+            }
         }
 
         fun disarm(context: Context) {

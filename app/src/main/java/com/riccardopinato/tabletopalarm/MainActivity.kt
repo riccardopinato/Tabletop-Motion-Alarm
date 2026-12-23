@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.riccardopinato.tabletopalarm.widget.WidgetArmRequest
+import com.riccardopinato.tabletopalarm.security.AutoLockAfterArm
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
@@ -33,7 +34,18 @@ open class MainActivity : FragmentActivity() {
     override fun onPause() {
         // A tap that never reached the visible arming screen must not fire later.
         widgetArmId = null
+        AutoLockAfterArm.invalidateActivity(this)
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) AutoLockAfterArm.invalidateActivity(this)
+    }
+
+    override fun onDestroy() {
+        AutoLockAfterArm.invalidateActivity(this)
+        super.onDestroy()
     }
 
     override fun onCreate(

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_lock_title">Bloquear pantalla al activar la alarma</string>
+    <string name="auto_lock_explanation">Opcional. Solo tras confirmar la activación. Android puede exigir el PIN, contraseña o patrón del dispositivo al desbloquear.</string>
+    <string name="auto_lock_admin_label">Tabletop: bloqueo de pantalla</string>
+    <string name="auto_lock_admin_explanation">Permite que Tabletop solicite el bloqueo de pantalla solo después de activar correctamente una nueva alarma. La notificación sigue sujeta a los ajustes de Android. No cambia el PIN ni elimina datos. Revoca el permiso en Perfil o en los ajustes de Android antes de desinstalar.</string>
+    <string name="auto_lock_revoke">Revocar permiso de bloqueo</string>
+    <string name="auto_lock_not_applied">Bloqueo no realizado o ajuste sin confirmar. Comprueba el Perfil y los ajustes de Android.</string>
+    <string name="auto_lock_unavailable">Requiere Android 11 o posterior y un perfil compatible con el bloqueo mediante administración.</string>
+    <string name="auto_lock_privacy">El bloqueo automático está desactivado de forma predeterminada y requiere tu consentimiento y permiso de administrador de Android únicamente para bloquear la pantalla. No modifica credenciales, notificaciones, datos ni otros ajustes; el consentimiento local se excluye de las copias de seguridad. Android puede exigir la credencial del dispositivo al reactivarlo. Revoca el permiso antes de desinstalar.</string>
+</resources>
