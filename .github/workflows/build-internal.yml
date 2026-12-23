@@ -35,6 +35,7 @@ jobs:
     outputs:
       unsigned_id: ${{ steps.unsigned.outputs.artifact-id }}
       unsigned_digest: ${{ steps.unsigned.outputs.artifact-digest }}
+      build_toolchain_sha256: ${{ steps.toolchain.outputs.sha256 }}
 
     steps:
       - name: Checkout trusted exact source
@@ -75,6 +76,34 @@ jobs:
         with:
           gradle-version: '9.3.1'
           cache-disabled: true
+
+      - name: Record actual unsigned build toolchain fingerprint
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Actual runner tool versions/inventory, plus the exact Gradle build configuration.
+          # The manifest is emitted in this public-source job log, without secrets or runner paths.
+          export LC_ALL=C
+          TOOLCHAIN="$RUNNER_TEMP/tabletop-build-toolchain.txt"
+          {
+            echo "java_version:"
+            java -version 2>&1
+            echo "gradle_version:"
+            gradle --version | grep -E '^(Gradle [0-9]|Kotlin:|Groovy:|Ant:|Launcher JVM:|OS:)'
+            echo "compile_sdk_api37:"
+            test -s "$ANDROID_HOME/platforms/android-37/source.properties"
+            sha256sum "$ANDROID_HOME/platforms/android-37/source.properties" | cut -d' ' -f1
+            echo "installed_build_tools:"
+            find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name source.properties -type f -print0 |
+              sort -z | while IFS= read -r -d '' properties; do
+                printf '%s %s\n' "$(basename "$(dirname "$properties")")" "$(sha256sum "$properties" | cut -d' ' -f1)"
+              done
+            echo "gradle_configuration:"
+            sha256sum build.gradle.kts app/build.gradle.kts settings.gradle.kts
+          } > "$TOOLCHAIN"
+          cat "$TOOLCHAIN"
+          printf 'sha256=%s\n' "$(sha256sum "$TOOLCHAIN" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Build exact unsigned R8 release without signing material
         shell: bash
@@ -262,6 +291,10 @@ jobs:
             -signedjar "$OUT/signed.aab" "$OUT/unsigned.aab" "$ANDROID_KEY_ALIAS"
 
       - name: Verify exact signed APK and AAB identity, then package privately
+        env:
+          UNSIGNED_ARTIFACT_ID: ${{ needs.unsigned-build.outputs.unsigned_id }}
+          UNSIGNED_ARTIFACT_DIGEST: ${{ needs.unsigned-build.outputs.unsigned_digest }}
+          BUILD_TOOLCHAIN_SHA256: ${{ needs.unsigned-build.outputs.build_toolchain_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -310,6 +343,11 @@ jobs:
                   # Unexpected native payload requires its separate 16 KiB ELF gate.
                   assert not any(n.lower().endswith(".so") for n in archive.namelist()), "Unexpected native payload: 16 KiB ELF verification required"
           PY
+          [[ "$UNSIGNED_ARTIFACT_ID" =~ ^[0-9]+$ && "$UNSIGNED_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ && "$BUILD_TOOLCHAIN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(sha256sum "$RUNNER_TEMP/tabletop-unsigned.zip" | cut -d' ' -f1)" == "$UNSIGNED_ARTIFACT_DIGEST" ]]
+          UNSIGNED_APK_SHA256="$(sha256sum "$RUNNER_TEMP/tabletop-isolated/unsigned.apk" | cut -d' ' -f1)"
+          UNSIGNED_AAB_SHA256="$(sha256sum "$RUNNER_TEMP/tabletop-isolated/unsigned.aab" | cut -d' ' -f1)"
+          (cd "$RUNNER_TEMP/tabletop-isolated" && sha256sum --check SHA256SUMS.txt)
           OUT="$RUNNER_TEMP/tabletop-internal-verified"
           mkdir -p "$OUT"
           cp "$APK" "$OUT/Tabletop-Motion-Alarm-internal.apk"
@@ -318,6 +356,7 @@ jobs:
             cd "$OUT"
             sha256sum Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab > SHA256SUMS.txt
             printf 'repository=%s\nsource_sha=%s\nworkflow_run=%s\nworkflow_sha=%s\nrun_attempt=%s\nmin_sdk=26\ntarget_sdk=37\napk_signer=VERIFIED\naab_signer=VERIFIED\nzipalign_16k=PASS\nnative_libs=NONE\napplication_id=com.riccardopinato.tabletopalarm\nversion_name=1.0.0\nversion_code=%s\nsigning_lane=INTERNAL\ncertificate_sha256=%s\nstore_uploaded=false\nphysical_qa=NOT_VERIFIED\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_WORKFLOW_SHA" "$GITHUB_RUN_ATTEMPT" "$INTERNAL_VERSION_CODE" "$EXPECTED_CERT_SHA256" > BUILD_IDENTITY.txt
+            printf 'source_workflow_sha=%s\nunsigned_artifact_id=%s\nunsigned_artifact_digest_sha256=%s\nunsigned_apk_sha256=%s\nunsigned_aab_sha256=%s\nbuild_toolchain_sha256=%s\n' "$GITHUB_WORKFLOW_SHA" "$UNSIGNED_ARTIFACT_ID" "$UNSIGNED_ARTIFACT_DIGEST" "$UNSIGNED_APK_SHA256" "$UNSIGNED_AAB_SHA256" "$BUILD_TOOLCHAIN_SHA256" >> BUILD_IDENTITY.txt
             stat -c '%n_bytes=%s' Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab >> BUILD_IDENTITY.txt
             zip -q "$RUNNER_TEMP/Tabletop-INTERNAL.zip" Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab SHA256SUMS.txt BUILD_IDENTITY.txt
           )
