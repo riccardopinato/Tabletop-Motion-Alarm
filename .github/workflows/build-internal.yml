@@ -86,29 +86,9 @@ jobs:
           # The manifest is emitted in this public-source job log, without secrets or runner paths.
           export LC_ALL=C
           TOOLCHAIN="$RUNNER_TEMP/tabletop-build-toolchain.txt"
-          # The hosted runner uses the Android API 37 base (minor 0) package.
-          # Accept the legacy name only when it is the sole complete base SDK.
-          if [[ -n "${ANDROID_SDK_ROOT:-}" && "$(realpath -e "$ANDROID_SDK_ROOT")" != "$(realpath -e "$ANDROID_HOME")" ]]; then
-            echo "::error::Conflicting Android SDK roots"
-            exit 1
-          fi
-          [[ ! -e local.properties ]] || { echo "::error::Unexpected local SDK override"; exit 1; }
-          SDK_PLATFORM=""
-          for candidate in "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"; do
-            if [[ -e "$candidate" || -L "$candidate" ]]; then
-              if [[ -n "$SDK_PLATFORM" ]]; then
-                echo "::error::Ambiguous base API37 platform"
-                exit 1
-              fi
-              if ! test -s "$candidate/source.properties" || ! test -s "$candidate/android.jar" ||
-                 ! grep -Eq '^AndroidVersion[.]ApiLevel[[:space:]]*=[[:space:]]*37[[:space:]]*$' "$candidate/source.properties"; then
-                echo "::error::Incomplete or mismatched base API37 platform"
-                exit 1
-              fi
-              SDK_PLATFORM="$candidate"
-            fi
-          done
-          [[ -n "$SDK_PLATFORM" ]] || { echo "::error::Missing base API37 platform"; exit 1; }
+          SDK_NAME="$(python3 scripts/inspect_android_sdk.py --verify)"
+          [[ "$SDK_NAME" == android-37.0 || "$SDK_NAME" == android-37 ]]
+          SDK_PLATFORM="$ANDROID_HOME/platforms/$SDK_NAME"
           {
             echo "java_version:"
             java -version 2>&1
@@ -118,6 +98,7 @@ jobs:
             printf 'platform=%s\n' "$(basename "$SDK_PLATFORM")"
             printf 'source.properties=%s\n' "$(sha256sum "$SDK_PLATFORM/source.properties" | cut -d' ' -f1)"
             printf 'android.jar=%s\n' "$(sha256sum "$SDK_PLATFORM/android.jar" | cut -d' ' -f1)"
+            printf 'package.xml=%s\n' "$(sha256sum "$SDK_PLATFORM/package.xml" | cut -d' ' -f1)"
             echo "installed_build_tools:"
             find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name source.properties -type f -print0 |
               sort -z | while IFS= read -r -d '' properties; do

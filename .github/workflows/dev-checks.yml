@@ -35,9 +35,22 @@ jobs:
           gradle-version: '9.3.1'
           cache-provider: basic
 
+      - name: Test release SDK identity resolver (synthetic fixtures)
+        run: python3 -m unittest discover -s scripts -p 'test_inspect_android_sdk.py' -v
+
+      - name: Inspect base SDK metadata before unsigned build (no signing)
+        run: |
+          python3 scripts/inspect_android_sdk.py
+          python3 scripts/inspect_android_sdk.py --verify
+
       - name: Test, lint and build all release gates
         run: |
           gradle             :app:testDebugUnitTest             :app:lintRelease             :app:assembleDebug             :app:assembleRelease             :app:bundleRelease             --no-daemon             --stacktrace
+
+      - name: Inspect base SDK metadata after unsigned build (no signing)
+        run: |
+          python3 scripts/inspect_android_sdk.py
+          python3 scripts/inspect_android_sdk.py --verify
 
       - name: Checkout pinned Factory DEX inspector (evidence only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
