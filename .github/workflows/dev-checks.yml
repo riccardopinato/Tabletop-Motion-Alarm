@@ -35,9 +35,15 @@ jobs:
           gradle-version: '9.3.1'
           cache-provider: basic
 
+      - name: Inspect base SDK metadata before unsigned build (no signing)
+        run: python3 scripts/inspect_android_sdk.py
+
       - name: Test, lint and build all release gates
         run: |
           gradle             :app:testDebugUnitTest             :app:lintRelease             :app:assembleDebug             :app:assembleRelease             :app:bundleRelease             --no-daemon             --stacktrace
+
+      - name: Inspect base SDK metadata after unsigned build (no signing)
+        run: python3 scripts/inspect_android_sdk.py
 
       - name: Checkout pinned Factory DEX inspector (evidence only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
