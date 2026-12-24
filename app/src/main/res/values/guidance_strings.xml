@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Proteggi il telefono</string>
+    <string name="guidance_protect_body">Appoggia il dispositivo, attiva l’allarme e lascia che i sensori controllino eventuali movimenti.</string>
+    <string name="guidance_reaction_title">Reazione immediata</string>
+    <string name="guidance_reaction_body">Se il telefono si muove, l’app prova ad attivare gli avvisi scelti e disponibili.</string>
+    <string name="guidance_security_title">Solo tu puoi fermarlo</string>
+    <string name="guidance_security_body">Configura un PIN e, se disponibile, usa la biometria per disattivare rapidamente l’allarme.</string>
+    <string name="guidance_test_title">Fai una prova</string>
+    <string name="guidance_test_body">Configura il PIN e lascia il blocco automatico spento. Appoggia il telefono sul tavolo, attiva l’allarme e aspetta che sia attivo. Sollevalo una volta e verifica gli avvisi. Disattiva con il PIN o la biometria già abilitata.</string>
+    <string name="guidance_battery_title">Verifica a schermo spento</string>
+    <string name="guidance_battery_generic">Ripeti la prova a schermo spento. Solo se il monitoraggio si interrompe, apri Profilo → Impostazioni batteria e controlla le restrizioni dell’app. Ripeti la prova: nessuna impostazione garantisce il monitoraggio su ogni dispositivo.</string>
+    <string name="guidance_battery_xiaomi">Ripeti la prova a schermo spento. Se si interrompe, apri Profilo → Impostazioni batteria. Su Xiaomi, Redmi e POCO verifica il risparmio batteria e le restrizioni di Tabletop in background. I menu dipendono da MIUI o HyperOS. Ripeti la prova dopo ogni modifica.</string>
+    <string name="guidance_battery_samsung">Ripeti la prova a schermo spento. Se si interrompe, apri Profilo → Impostazioni batteria. Su Samsung verifica Batteria → Limiti per l’uso in background: controlla che Tabletop non sia in sospensione avanzata. I menu possono variare. Ripeti la prova dopo ogni modifica.</string>
+    <string name="guidance_continue">CONTINUA</string>
+    <string name="guidance_start">INIZIA</string>
+    <string name="guidance_skip">Salta</string>
+</resources>

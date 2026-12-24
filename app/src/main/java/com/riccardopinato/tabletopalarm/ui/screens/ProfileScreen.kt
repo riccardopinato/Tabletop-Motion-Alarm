@@ -132,13 +132,13 @@ fun ProfileScreen(
                 scope.launch {
                     statusMessage =
                         if (diagnostics.testFlash()) {
-                            "Flash richiesto. Hai visto il lampeggio?"
+                            context.getString(R.string.ux_flash_test)
                         } else {
-                            "Test flash non riuscito."
+                            context.getString(R.string.ux_flash_test_failed)
                         }
                 }
             } else {
-                statusMessage = "Permesso fotocamera non concesso."
+                statusMessage = context.getString(R.string.ux_camera_denied)
             }
         }
 
@@ -153,14 +153,14 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
-                text = "IMPOSTAZIONI",
+                text = stringResource(R.string.ux_settings),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = OmniAccent
             )
 
             Text(
-                text = "Profilo e sicurezza",
+                text = stringResource(R.string.ux_profile_title),
                 style = MaterialTheme.typography.headlineLarge
             )
         }
@@ -170,24 +170,24 @@ fun ProfileScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SectionTitle("Sicurezza")
+                SectionTitle(stringResource(R.string.ux_security))
 
                 StatusLine(
                     label = "PIN",
                     ready = hasPin,
-                    readyText = "Configurato",
-                    missingText = "Da configurare"
+                    readyText = stringResource(R.string.ux_configured),
+                    missingText = stringResource(R.string.ux_not_configured)
                 )
 
                 UtilitySecondaryAction(
-                    label = if (hasPin) "Cambia PIN" else "Imposta PIN",
+                    label = if (hasPin) stringResource(R.string.ux_change_pin) else stringResource(R.string.security_set_pin),
                     enabled = !alarmRunning,
                     onClick = { showSetPin = true }
                 )
 
                 SettingSwitchRow(
-                    title = "Biometria",
-                    subtitle = "Usa biometria forte per disattivare l'allarme",
+                    title = stringResource(R.string.ux_biometrics),
+                    subtitle = stringResource(R.string.ux_biometrics_hint),
                     checked = settings.biometricEnabled,
                     enabled =
                         hasPin &&
@@ -242,7 +242,7 @@ fun ProfileScreen(
 
                 if (!biometricAuthManager.isAvailable()) {
                     Text(
-                        text = "Biometria forte non disponibile o non configurata.",
+                        text = stringResource(R.string.ux_biometrics_unavailable),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -255,43 +255,43 @@ fun ProfileScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                SectionTitle("Diagnostica hardware")
+                SectionTitle(stringResource(R.string.ux_hardware_diagnostics))
 
-                HardwareLine("Accelerometro", hardware.hasAccelerometer)
-                HardwareLine("Giroscopio", hardware.hasGyroscope)
-                HardwareLine("Flash", hardware.hasFlash)
-                HardwareLine("Vibrazione", hardware.hasVibrator)
+                HardwareLine(stringResource(R.string.ux_accelerometer), hardware.hasAccelerometer)
+                HardwareLine(stringResource(R.string.ux_gyroscope), hardware.hasGyroscope)
+                HardwareLine(stringResource(R.string.ux_flash), hardware.hasFlash)
+                HardwareLine(stringResource(R.string.ux_vibration), hardware.hasVibrator)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     UtilitySecondaryAction(
-                        label = "Audio",
+                        label = stringResource(R.string.ux_audio),
                         enabled = !alarmRunning,
                         onClick = {
                             diagnostics.testSound()
-                            statusMessage = "Test audio avviato."
+                            statusMessage = context.getString(R.string.ux_audio_started)
                         },
                         modifier = Modifier.weight(1f)
                     )
 
                     UtilitySecondaryAction(
-                        label = "Vibra",
+                        label = stringResource(R.string.ux_vibrate),
                         enabled = !alarmRunning && hardware.hasVibrator,
                         onClick = {
                             statusMessage =
                                 if (diagnostics.testVibration()) {
-                                    "Vibrazione richiesta. L’hai avvertita?"
+                                    context.getString(R.string.ux_vibration_test)
                                 } else {
-                                    "Vibrazione non disponibile."
+                                    context.getString(R.string.ux_vibration_unavailable)
                                 }
                         },
                         modifier = Modifier.weight(1f)
                     )
 
                     UtilitySecondaryAction(
-                        label = "Flash",
+                        label = stringResource(R.string.ux_flash),
                         enabled = !alarmRunning && hardware.hasFlash,
                         onClick = {
                             flashPermissionLauncher.launch(
@@ -309,28 +309,27 @@ fun ProfileScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SectionTitle("Background")
+                SectionTitle(stringResource(R.string.ux_background))
 
                 val unrestricted =
                     batteryDiagnostics.isIgnoringBatteryOptimizations()
 
                 StatusLine(
-                    label = "Ottimizzazione batteria",
+                    label = stringResource(R.string.ux_battery_optimization),
                     ready = unrestricted,
-                    readyText = "Esclusa",
-                    missingText = "Standard"
+                    readyText = stringResource(R.string.ux_battery_exempt),
+                    missingText = stringResource(R.string.ux_battery_standard),
+                    neutralWhenMissing = true
                 )
 
                 Text(
-                    text =
-                        "Il monitoraggio usa un Foreground Service visibile. " +
-                            "Controlla le impostazioni solo se noti interruzioni.",
+                    text = stringResource(R.string.ux_battery_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 UtilitySecondaryAction(
-                    label = "Impostazioni batteria",
+                    label = stringResource(R.string.ux_battery_settings),
                     enabled = !alarmRunning,
                     onClick = {
                         val opened =
@@ -338,9 +337,9 @@ fun ProfileScreen(
 
                         statusMessage =
                             if (opened) {
-                                "Impostazioni batteria aperte."
+                                context.getString(R.string.ux_battery_opened)
                             } else {
-                                "Impossibile aprire le impostazioni batteria."
+                                context.getString(R.string.ux_battery_open_failed)
                             }
                     }
                 )
@@ -352,12 +351,10 @@ fun ProfileScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SectionTitle("Dati e informazioni")
+                SectionTitle(stringResource(R.string.ux_data_info))
 
                 Text(
-                    text =
-                        "Le impostazioni non sensibili possono usare Android Auto Backup. " +
-                            "PIN, dati di sicurezza e storico eventi restano esclusi.",
+                    text = stringResource(R.string.ux_backup_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -401,7 +398,7 @@ fun ProfileScreen(
         }
 
         Text(
-            text = "Versione ${BuildConfig.VERSION_NAME}",
+            text = stringResource(R.string.ux_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -417,7 +414,7 @@ fun ProfileScreen(
             onSave = { pin ->
                 scope.launch {
                     if (securityRepository.setPinIfDisarmed(pin)) {
-                        statusMessage = "PIN aggiornato."
+                        statusMessage = context.getString(R.string.ux_pin_updated)
                     }
                     showSetPin = false
                 }
@@ -442,7 +439,8 @@ private fun StatusLine(
     label: String,
     ready: Boolean,
     readyText: String,
-    missingText: String
+    missingText: String,
+    neutralWhenMissing: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -451,6 +449,7 @@ private fun StatusLine(
     ) {
         Text(
             text = label,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
             style = MaterialTheme.typography.bodyMedium
         )
 
@@ -462,7 +461,13 @@ private fun StatusLine(
                 modifier = Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(if (ready) OmniAccent else OmniDanger)
+                    .background(
+                        when {
+                            ready -> OmniAccent
+                            neutralWhenMissing -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> OmniDanger
+                        }
+                    )
             )
 
             Text(
@@ -483,6 +488,6 @@ private fun HardwareLine(
         label = label,
         ready = available,
         readyText = "OK",
-        missingText = "Non presente"
+        missingText = stringResource(R.string.ux_not_present)
     )
 }

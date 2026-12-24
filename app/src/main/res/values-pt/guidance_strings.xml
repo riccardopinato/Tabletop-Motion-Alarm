@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Protege o teu telemóvel</string>
+    <string name="guidance_protect_body">Pousa o dispositivo, ativa o alarme e deixa os sensores detetarem movimentos.</string>
+    <string name="guidance_reaction_title">Reação imediata</string>
+    <string name="guidance_reaction_body">Se o telemóvel se mover, a aplicação tenta ativar os avisos selecionados e disponíveis.</string>
+    <string name="guidance_security_title">Só tu podes pará-lo</string>
+    <string name="guidance_security_body">Configura um PIN e, se disponível, usa a biometria para desativar rapidamente o alarme.</string>
+    <string name="guidance_test_title">Faz um teste</string>
+    <string name="guidance_test_body">Configura o PIN e deixa o bloqueio automático do ecrã desligado. Pousa o telemóvel na mesa, ativa o alarme e espera que fique ativo. Levanta-o uma vez e verifica os avisos. Desativa com o PIN ou a biometria já ativada.</string>
+    <string name="guidance_battery_title">Testa com o ecrã desligado</string>
+    <string name="guidance_battery_generic">Repete o teste com o ecrã desligado. Só se a monitorização for interrompida, abre Perfil → Definições da bateria e verifica as restrições da aplicação. Testa novamente: nenhuma definição garante a monitorização em todos os dispositivos.</string>
+    <string name="guidance_battery_xiaomi">Repete o teste com o ecrã desligado. Se a monitorização for interrompida, abre Perfil → Definições da bateria. Em Xiaomi, Redmi e POCO, verifica a poupança de bateria e as restrições de Tabletop em segundo plano. Os menus variam consoante MIUI ou HyperOS. Repete o teste após cada alteração.</string>
+    <string name="guidance_battery_samsung">Repete o teste com o ecrã desligado. Se a monitorização for interrompida, abre Perfil → Definições da bateria. Em Samsung verifica Bateria → Limites de utilização em segundo plano e confirma que Tabletop não está em suspensão profunda. Os menus podem variar. Repete o teste após cada alteração.</string>
+    <string name="guidance_continue">CONTINUAR</string>
+    <string name="guidance_start">COMEÇAR</string>
+    <string name="guidance_skip">Ignorar</string>
+</resources>

@@ -36,11 +36,14 @@ object AlarmStateStore {
         _state.value = value
     }
 
-    fun outputLost(reason: String = "Protezione non confermata.") {
+    fun outputLost(
+        reason: String = "Protezione non confermata.",
+        unlockHint: String = "Sblocca prima di riattivare."
+    ) {
         update(
             AlarmRuntimeState(
                 phase = AlarmPhase.OUTPUT_LOST,
-                message = "$reason Sblocca prima di riattivare."
+                message = "$reason $unlockHint"
             )
         )
     }

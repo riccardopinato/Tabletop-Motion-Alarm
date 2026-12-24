@@ -110,18 +110,18 @@ class AlarmForegroundService : Service() {
             AlarmRuntimeState(
                 phase = AlarmPhase.ARMING,
                 countdownSeconds = 0,
-                message = "Preparazione allarme…"
+                message = getString(R.string.locale_status_preparing)
             )
         )
 
         startAsForeground(
             phase = AlarmPhase.ARMING,
-            title = "Preparazione allarme",
-            text = "Appoggia il telefono e non muoverlo."
+            title = getString(R.string.locale_notification_preparing_title),
+            text = getString(R.string.locale_notification_prepare_body)
         )
 
         if (!container.sessionStateRepository.savePhase(AlarmPhase.ARMING, outputMask)) {
-            failMonitoring(STORAGE_ERROR)
+            failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
             return
         }
         acquireWakeLock()
@@ -167,16 +167,14 @@ class AlarmForegroundService : Service() {
                             countdownSeconds =
                                 remaining,
                             message =
-                                "Appoggia il telefono. " +
-                                "Attivazione in " +
-                                "${remaining}s"
+                                getString(R.string.locale_status_countdown, remaining)
                         )
                     )
 
                     updateNotification(
                         AlarmPhase.ARMING,
-                        "Preparazione allarme",
-                        "Attivazione in ${remaining}s"
+                        getString(R.string.locale_notification_preparing_title),
+                        getString(R.string.locale_notification_countdown, remaining)
                     )
 
                     delay(1_000)
@@ -196,20 +194,19 @@ class AlarmForegroundService : Service() {
                             AlarmPhase
                                 .CALIBRATING,
                         message =
-                            "Calibrazione sensori… " +
-                            "non muovere il telefono."
+                            getString(R.string.locale_status_calibrating)
                     )
                 )
 
                 if (!container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)) {
-                    failMonitoring(STORAGE_ERROR)
+                    failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
                     return@launch
                 }
 
                 updateNotification(
                     AlarmPhase.CALIBRATING,
-                    "Calibrazione",
-                    "Non muovere il telefono."
+                    getString(R.string.locale_notification_calibrating_title),
+                    getString(R.string.locale_notification_calibration_body)
                 )
 
                 startMotionMonitoring(
@@ -241,7 +238,7 @@ class AlarmForegroundService : Service() {
                         !checkOutputs()
                     ) return@calibrated
                     if (!container.sessionStateRepository.savePhase(AlarmPhase.ARMED, outputs.mask, calibration)) {
-                        failMonitoring(STORAGE_ERROR)
+                        failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
                         return@calibrated
                     }
                     unlockRequired = true
@@ -251,8 +248,7 @@ class AlarmForegroundService : Service() {
                             phase =
                                 AlarmPhase.ARMED,
                             message =
-                                "Protezione attiva. " +
-                                "Non muovere il dispositivo."
+                                getString(R.string.locale_status_armed)
                         )
                     )
 
@@ -272,9 +268,8 @@ class AlarmForegroundService : Service() {
 
                     updateNotification(
                         AlarmPhase.ARMED,
-                        "Protezione attiva",
-                        "Il movimento del telefono " +
-                            "farà scattare l'allarme."
+                        getString(R.string.locale_notification_armed_title),
+                        getString(R.string.locale_notification_armed_body)
                     )
                     // Only the fresh, successfully persisted session can request
                     // a one-shot lock, after the ongoing notification is posted.
@@ -309,7 +304,7 @@ class AlarmForegroundService : Service() {
         if (!detector.start()) {
             cancelAutoLock()
             if (unlockRequired) {
-                failMonitoring("Accelerometro non disponibile.")
+                failMonitoring("Accelerometro non disponibile.", R.string.locale_sensor_missing)
                 return
             }
             container
@@ -324,14 +319,14 @@ class AlarmForegroundService : Service() {
                     phase =
                         AlarmPhase.ERROR,
                     message =
-                        "Accelerometro non disponibile."
+                        getString(R.string.locale_sensor_missing)
                 )
             )
 
             updateNotification(
                 AlarmPhase.ERROR,
-                "Errore sensore",
-                "Accelerometro non disponibile."
+                getString(R.string.locale_notification_sensor_error),
+                getString(R.string.locale_sensor_missing)
             )
 
             serviceScope.launch {
@@ -359,7 +354,7 @@ class AlarmForegroundService : Service() {
                 phase =
                     AlarmPhase.TRIGGERED,
                 message =
-                    "Movimento rilevato!",
+                    getString(R.string.locale_status_triggered),
                 lastMotionDelta =
                     trigger
                         .accelerationDelta,
@@ -397,11 +392,11 @@ class AlarmForegroundService : Service() {
             phase =
                 AlarmPhase.TRIGGERED,
             title =
-                "⚠ Movimento rilevato",
+                getString(R.string.locale_notification_triggered_title),
             text = if (saved) {
-                "Apri l'app e autenticati per fermare l'allarme."
+                getString(R.string.locale_notification_triggered_body)
             } else {
-                "Ripristino non disponibile. Autenticati per fermare l'allarme."
+                getString(R.string.locale_notification_triggered_no_recovery)
             }
         )
 
@@ -433,14 +428,14 @@ class AlarmForegroundService : Service() {
 
     private fun narrowOutputs(next: AlarmOutputs): Boolean {
         if (!next.any) {
-            failMonitoring(AlarmOutputs.NONE_MESSAGE)
+            failMonitoring(AlarmOutputs.NONE_MESSAGE, R.string.ux_no_alarm_output)
             return false
         }
         if (next != outputs) {
             outputController.stopLost(outputs, next)
             outputs = next
             if (!container.sessionStateRepository.restrictOutputs(next.mask)) {
-                failMonitoring(STORAGE_ERROR)
+                failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
                 return false
             }
         }
@@ -466,25 +461,27 @@ class AlarmForegroundService : Service() {
         releaseWakeLock()
     }
 
-    private fun failMonitoring(reason: String) {
+    private fun failMonitoring(reason: String, @androidx.annotation.StringRes reasonRes: Int) {
         stopMonitoring()
         val sessions = container.sessionStateRepository
         val saved = if (unlockRequired) sessions.savePhase(AlarmPhase.OUTPUT_LOST, 0) else sessions.clear()
         val detail = if (saved) reason else STORAGE_ERROR
+        // Preserve the stored event text; only the current UI/notification is localized.
+        val visibleDetail = getString(if (saved) reasonRes else R.string.locale_storage_error)
         container.eventRepository.add(AlarmEventType.ERROR, detail)
         // Interruption after arming is never an unauthenticated disarm.
         if (unlockRequired) {
-            AlarmStateStore.outputLost(detail)
+            AlarmStateStore.outputLost(visibleDetail, getString(R.string.locale_unlock_hint))
         } else {
             AlarmStateStore.reset()
-            Toast.makeText(this, detail, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, visibleDetail, Toast.LENGTH_LONG).show()
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (unlockRequired) {
             // POST_NOTIFICATIONS can be revoked while the service is running.
             runCatching {
                 if (notificationManager.areNotificationsEnabled()) {
-                    updateNotification(AlarmPhase.ERROR, "Monitoraggio interrotto", detail)
+                    updateNotification(AlarmPhase.ERROR, getString(R.string.locale_notification_interrupted), visibleDetail)
                 }
             }
         }
@@ -526,7 +523,7 @@ class AlarmForegroundService : Service() {
         if (!container.sessionStateRepository.clear()) {
             // The local alarm has stopped; a stale disk session may still
             // require authentication after restart, never claim a durable clear.
-            Toast.makeText(this, "Allarme fermato. $STORAGE_ERROR", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.locale_stopped_storage_error), Toast.LENGTH_LONG).show()
         }
         AlarmStateStore.reset()
 
@@ -676,13 +673,12 @@ class AlarmForegroundService : Service() {
         val monitor =
             NotificationChannel(
                 CHANNEL_MONITOR,
-                "Monitoraggio antifurto",
+                getString(R.string.locale_channel_monitor),
                 NotificationManager
                     .IMPORTANCE_LOW
             ).apply {
                 description =
-                    "Mostrata mentre l'allarme " +
-                    "da tavolo è armato."
+                    getString(R.string.locale_channel_monitor_description)
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -690,13 +686,12 @@ class AlarmForegroundService : Service() {
         val alarm =
             NotificationChannel(
                 CHANNEL_ALARM,
-                "Allarme movimento",
+                getString(R.string.locale_channel_alarm),
                 NotificationManager
                     .IMPORTANCE_HIGH
             ).apply {
                 description =
-                    "Notifica quando viene " +
-                    "rilevato movimento."
+                    getString(R.string.locale_channel_alarm_description)
                 setSound(null, null)
                 enableVibration(false)
             }
@@ -757,7 +752,7 @@ class AlarmForegroundService : Service() {
                 }
 
         if (persisted.phase == AlarmPhase.OUTPUT_LOST) {
-            AlarmStateStore.outputLost()
+            AlarmStateStore.outputLost(getString(R.string.locale_output_lost_default), getString(R.string.locale_unlock_hint))
             stopSelf()
             return
         }
@@ -767,14 +762,14 @@ class AlarmForegroundService : Service() {
         if (persisted.phase == AlarmPhase.TRIGGERED) {
             startAsForeground(
                 phase = AlarmPhase.TRIGGERED,
-                title = "⚠ Movimento rilevato",
-                text = "Ripristino allarme. Apri l'app per disattivarlo."
+                title = getString(R.string.locale_notification_triggered_title),
+                text = getString(R.string.locale_notification_recover_triggered)
             )
         } else {
             startAsForeground(
                 phase = AlarmPhase.CALIBRATING,
-                title = "Ripristino protezione",
-                text = "Riattivazione monitoraggio sensori."
+                title = getString(R.string.locale_notification_recover_title),
+                text = getString(R.string.locale_notification_recover_body)
             )
         }
 
@@ -783,7 +778,7 @@ class AlarmForegroundService : Service() {
         AlarmStateStore.update(
             AlarmRuntimeState(
                 phase = AlarmPhase.CALIBRATING,
-                message = "Verifica degli avvisi…",
+                message = getString(R.string.locale_status_checking_outputs),
                 restoringLockedSession = unlockRequired
             )
         )
@@ -798,7 +793,7 @@ class AlarmForegroundService : Service() {
                     AlarmStateStore.update(
                         AlarmRuntimeState(
                             phase = AlarmPhase.TRIGGERED,
-                            message = "Movimento rilevato!",
+                            message = getString(R.string.locale_status_triggered),
                             triggeredAt = persisted.updatedAtWallClock
                         )
                     )
@@ -813,7 +808,7 @@ class AlarmForegroundService : Service() {
                         AlarmStateStore.update(
                             AlarmRuntimeState(
                                 phase = AlarmPhase.CALIBRATING,
-                                message = "Ripristino protezione…",
+                                message = getString(R.string.locale_status_recovering),
                                 restoringLockedSession = true
                             )
                         )
@@ -850,20 +845,20 @@ class AlarmForegroundService : Service() {
         AlarmStateStore.update(
             AlarmRuntimeState(
                 phase = AlarmPhase.CALIBRATING,
-                message = "Ripristino protezione e ricalibrazione…",
+                message = getString(R.string.locale_status_recalibrating),
                 restoringLockedSession = unlockRequired
             )
         )
 
         if (!unlockRequired && !container.sessionStateRepository.savePhase(AlarmPhase.CALIBRATING)) {
-            failMonitoring(STORAGE_ERROR)
+            failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
             return
         }
 
         updateNotification(
             AlarmPhase.CALIBRATING,
-            "Ripristino protezione",
-            "Ricalibrazione sensori in corso."
+            getString(R.string.locale_notification_recover_title),
+            getString(R.string.locale_notification_recalibrating_body)
         )
 
         startMotionMonitoring(
@@ -877,7 +872,7 @@ class AlarmForegroundService : Service() {
         serviceScope.cancel()
 
         if (AlarmStateStore.state.value.phase != AlarmPhase.OUTPUT_LOST) {
-            if (unlockRequired) AlarmStateStore.outputLost() else AlarmStateStore.reset()
+            if (unlockRequired) AlarmStateStore.outputLost(getString(R.string.locale_output_lost_default), getString(R.string.locale_unlock_hint)) else AlarmStateStore.reset()
         }
 
         super.onDestroy()

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -27,9 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
@@ -57,7 +60,8 @@ import kotlinx.coroutines.launch
 
 private data class BottomDestination(
     val route: String,
-    val label: String
+    val label: String,
+    val iconRes: Int
 )
 
 @Composable
@@ -131,15 +135,18 @@ fun TabletopAlarmRoot(
             listOf(
                 BottomDestination(
                     route = "alarm",
-                    label = "Allarme"
+                    label = stringResource(R.string.ux_nav_alarm),
+                    iconRes = R.drawable.ic_nav_alarm
                 ),
                 BottomDestination(
                     route = "events",
-                    label = "Eventi"
+                    label = stringResource(R.string.ux_nav_events),
+                    iconRes = R.drawable.ic_nav_events
                 ),
                 BottomDestination(
                     route = "profile",
-                    label = "Profilo"
+                    label = stringResource(R.string.ux_nav_profile),
+                    iconRes = R.drawable.ic_nav_profile
                 )
             )
 
@@ -312,8 +319,17 @@ private fun UtilityBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = if (selected) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     Text(
                         text = item.label,
+                        textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight =
                             if (selected) {

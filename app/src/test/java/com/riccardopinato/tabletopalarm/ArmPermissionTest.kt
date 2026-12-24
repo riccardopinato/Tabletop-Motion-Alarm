@@ -181,7 +181,7 @@ class ArmPermissionTest {
     private fun noConfiguredOutputDoesNotLaunchService() {
         launch(vibrate = false, flash = false, camera = false) {
             assertNull(shadowOf(app).nextStartedService)
-            assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Nessun avviso"))
+            assertEquals(app.getString(R.string.ux_no_alarm_output), ShadowToast.getTextOfLatestToast())
         }
     }
 
@@ -190,7 +190,7 @@ class ArmPermissionTest {
             denyCamera(activity)
             assertNull(shadowOf(app).nextStartedService)
             assertEquals(AlarmPhase.DISARMED, AlarmStateStore.state.value.phase)
-            assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Nessun avviso"))
+            assertEquals(app.getString(R.string.ux_no_alarm_output), ShadowToast.getTextOfLatestToast())
         }
     }
 

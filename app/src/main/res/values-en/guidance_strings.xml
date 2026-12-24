@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Protect your phone</string>
+    <string name="guidance_protect_body">Put your device down, activate the alarm and let its sensors check for movement.</string>
+    <string name="guidance_reaction_title">Immediate response</string>
+    <string name="guidance_reaction_body">If the phone moves, the app attempts to trigger the selected, available alerts.</string>
+    <string name="guidance_security_title">Only you can stop it</string>
+    <string name="guidance_security_body">Set a PIN and use biometrics, if available, to deactivate the alarm quickly.</string>
+    <string name="guidance_test_title">Try it first</string>
+    <string name="guidance_test_body">Set your PIN and leave automatic screen lock off. Put the phone on the table, activate the alarm and wait until it is active. Lift it once and check the alerts. Deactivate it with your PIN or biometrics if already enabled.</string>
+    <string name="guidance_battery_title">Test with the screen off</string>
+    <string name="guidance_battery_generic">Repeat the test with the screen off. Only if monitoring stops, open Profile → Battery settings and check the app’s restrictions. Test again: no setting guarantees monitoring on every device.</string>
+    <string name="guidance_battery_xiaomi">Repeat the test with the screen off. If monitoring stops, open Profile → Battery settings. On Xiaomi, Redmi and POCO check Battery saver and Tabletop’s background restrictions. Menus vary by MIUI or HyperOS version. Test again after any changes.</string>
+    <string name="guidance_battery_samsung">Repeat the test with the screen off. If monitoring stops, open Profile → Battery settings. On Samsung check Battery → Background usage limits and make sure Tabletop is not in deep sleep. Menus may vary. Test again after any changes.</string>
+    <string name="guidance_continue">CONTINUE</string>
+    <string name="guidance_start">START</string>
+    <string name="guidance_skip">Skip</string>
+</resources>

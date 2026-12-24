@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locale_events_kicker">HISTÓRICO</string>
+    <string name="locale_events_title">Eventos</string>
+    <string name="locale_events_clear">Limpar</string>
+    <string name="locale_events_empty_title">Sem eventos</string>
+    <string name="locale_events_empty_body">As ativações e deteções aparecerão aqui.</string>
+    <string name="locale_event_arming_started">Ativação iniciada</string>
+    <string name="locale_event_armed">Alarme ativo</string>
+    <string name="locale_event_triggered">Movimento detetado</string>
+    <string name="locale_event_disarmed">Alarme desativado</string>
+    <string name="locale_event_cancelled">Ativação cancelada</string>
+    <string name="locale_event_error">Erro</string>
+    <string name="locale_status_preparing">A preparar o alarme…</string>
+    <string name="locale_notification_preparing_title">A preparar o alarme</string>
+    <string name="locale_notification_prepare_body">Pousa o telemóvel e mantém-no imóvel.</string>
+    <string name="locale_status_countdown">Pousa o telemóvel. Ativação em %1$d s</string>
+    <string name="locale_notification_countdown">Ativação em %1$d s</string>
+    <string name="locale_status_calibrating">A calibrar sensores… não mexas no telemóvel.</string>
+    <string name="locale_notification_calibrating_title">Calibração</string>
+    <string name="locale_notification_calibration_body">Não mexas no telemóvel.</string>
+    <string name="locale_status_armed">Proteção ativa. Não movas o dispositivo.</string>
+    <string name="locale_notification_armed_title">Proteção ativa</string>
+    <string name="locale_notification_armed_body">Mover o telemóvel fará disparar o alarme.</string>
+    <string name="locale_sensor_missing">Acelerómetro indisponível.</string>
+    <string name="locale_notification_sensor_error">Erro do sensor</string>
+    <string name="locale_status_triggered">Movimento detetado!</string>
+    <string name="locale_notification_triggered_title">⚠ Movimento detetado</string>
+    <string name="locale_notification_triggered_body">Abre a aplicação e autentica-te para parar o alarme.</string>
+    <string name="locale_notification_triggered_no_recovery">Recuperação indisponível. Autentica-te para parar o alarme.</string>
+    <string name="locale_notification_interrupted">Monitorização interrompida</string>
+    <string name="locale_storage_error">Não foi possível guardar a sessão. Verifica o armazenamento.</string>
+    <string name="locale_stopped_storage_error">Alarme parado. Não foi possível guardar a sessão. Verifica o armazenamento.</string>
+    <string name="locale_channel_monitor">Monitorização antirroubo</string>
+    <string name="locale_channel_monitor_description">Apresentada enquanto o alarme de mesa está ativo.</string>
+    <string name="locale_channel_alarm">Alarme de movimento</string>
+    <string name="locale_channel_alarm_description">Notificação quando for detetado movimento.</string>
+    <string name="locale_notification_recover_triggered">A restaurar o alarme. Abre a aplicação para o desativar.</string>
+    <string name="locale_notification_recover_title">A restaurar a proteção</string>
+    <string name="locale_notification_recover_body">A reiniciar a monitorização dos sensores.</string>
+    <string name="locale_status_checking_outputs">A verificar os avisos…</string>
+    <string name="locale_status_recovering">A restaurar a proteção…</string>
+    <string name="locale_status_recalibrating">A restaurar a proteção e a recalibrar…</string>
+    <string name="locale_notification_recalibrating_body">A recalibrar os sensores.</string>
+    <string name="locale_output_lost_default">Proteção não confirmada.</string>
+    <string name="locale_unlock_hint">Desbloqueia antes de reativar.</string>
+</resources>
