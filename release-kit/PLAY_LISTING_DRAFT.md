@@ -1,5 +1,5 @@
 # Tabletop Motion Alarm — Store listing candidates
-Source `aa176c981ad3d5706d6f06a3799c52c4342418b4`, app 1.0.0 (5). App UI is not claimed to support six languages: translations below are storefront copy, not UI translations. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 reference, EUR 3.99 optional promo, not activated.
+Source `76fa2a1daf3dfe9524d9bf9cf67ddea226dafe4d`, app 1.0.0 (6) source-only; signed candidate and physical acceptance pending. App UI is not claimed to support six languages: translations below are storefront copy, not UI translations. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 reference, EUR 3.99 optional promo, not activated.
 
 ## it-IT
 
