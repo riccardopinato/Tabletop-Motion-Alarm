@@ -1,6 +1,6 @@
 # Tabletop Motion Alarm · una sessione per collaudo, immagini e video
 
-**Stato: da eseguire.** Il [candidato INTERNAL](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253) è 1.0.0 (5), package `com.riccardopinato.tabletopalarm`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Se già presente e verificato, riusalo. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile. In caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play.
+**Stato: da eseguire.** Il [candidato INTERNAL](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253) è 1.0.0 (5), package `com.riccardopinato.tabletopalarm`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Se già presente e verificato, riusalo. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile. In caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play. **Code 5 storico:** non contiene widget e blocco schermo code 6. Eseguire i test specifici sotto soltanto con il nuovo candidato INTERNAL firmato e verificato; non è ancora disponibile.
 
 ## Un solo passaggio sul telefono di prova
 
@@ -14,6 +14,20 @@ Usa un ambiente tranquillo, volume sicuro, dati sintetici e batteria OEM standar
 
 **Consegna unica:** 4 schermate originali, filmato, modello/Android, codice e impronta, tempi, esiti o anomalie. Per il listing telefono servono almeno 2 schermate reali, JPEG o PNG RGB senza alpha, 320–3840 px, lato lungo ≤2,3× il corto. Non forzare un rapporto diverso deformando la UI. Per i formati promozionali: 4 immagini 9:16 da almeno 1080×1920 se prodotte nativamente. [Specifiche](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 
+## Matrice code 6 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+
+Ripetere su due modelli Android (ad es. Redmi/Samsung), con build/package/certificato/SHA annotati e dati sintetici. Verificare anche la configurazione predefinita con blocco facoltativo disattivato.
+
+| Prova | Evidenza richiesta |
+|---|---|
+| Widget 2×1, PIN non impostato, avvio/annullamento | Nessun bypass di setup PIN, countdown, calibrazione o permessi. Rimozione del widget non deve lasciare una scorciatoia operativa. |
+| Blocco OFF, rifiuto/revoca Device Admin, app senza supporto | Nessun blocco automatico, nessun armamento nascosto; verifica disponibilità e istruzioni di revoca. |
+| Android 11+ supportato, consenso esplicito e grant force-lock | Dopo l'armamento persistito e calibrato, notifica visibile e app in primo piano: annotare se lo schermo si blocca davvero. Il ritorno di lockNow non prova che lo schermo sia spento. Sbloccare con credenziale Android, non mostrare PIN. |
+| Countdown annullato, calibrazione fallita, notifiche negate/canale disabilitato, background o recovery | Nessun nuovo blocco automatico; annotare separatamente lo stato dell'allarme e degli avvisi. |
+| Sensibilità media, superficie stabile, schermo bloccato/spento | Tre prove per modello: 10 minuti fermi, 0 falsi allarmi come criterio; un sollevamento per prova e un solo evento/allarme atteso (3/3). Registrare latenza, suono/vibrazione/flash consentiti, anomalie. |
+| PIN app errato poi corretto | PIN errato non disarma; quello corretto arresta avviso e rimuove la notifica. |
+| Consumo | Facoltativo confronto 30 min inattivo / 30 min armato con condizioni uguali; riportare letture e limiti dello strumento, non dedurre garanzie di autonomia. |
+
 Il secondo dispositivo Android per ripetibilità, la prova di interruzione/recupero nello stesso avvio, il riavvio a freddo, backup/ripristino e l'aggiornamento firmato restano separati. Una ripresa dopo interruzione non prova ripartenza dopo arresto forzato o reboot. Non imporre eccezioni batteria per far passare il primo test.
 
 ## Play Console · bozza FGS in inglese
@@ -24,6 +38,7 @@ Type: **specialUse** (`FOREGROUND_SERVICE_SPECIAL_USE`). [Requisiti dichiarazion
 - **Visibility, duration and control:** The app displays protection status and posts an ongoing notification subject to system notification settings. The user can cancel setup or authenticate in the app to stop an armed or triggered alarm. The service is needed during this selected session even when the screen is off. A previous active session can be recovered after process loss on the same boot. Optional torch alerts do not capture images.
 - **If deferred:** The user would leave the phone unattended without a calibrated motion detector during the intended protection window. Earlier movement cannot be reconstructed later.
 - **If interrupted:** A movement during the gap could go undetected or an active warning could stop. Recovery cannot replace missed sensor readings.
+- **Optional screen lock:** A separate explicit Device Admin opt-in allows Android force-lock after a new successful visible arming session with permitted notification. It is not required for motion monitoring and can be revoked; it does not hide the notification or provide additional admin policies. The home widget launches the same visible arming flow.
 - **Evidence:** video URL pending. Supply a reviewer-accessible link to the real sequence above only after consent and review. No simulated recording or automatic upload.
 
 ## Decisioni accorpate del titolare

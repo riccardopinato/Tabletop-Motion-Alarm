@@ -27,6 +27,18 @@ I due manifest compilati contengono le stesse **9** richieste, non solo le 7 dic
 
 Accelerometro richiesto, giroscopio/fotocamera/flash esplicitamente opzionali. Nessun INTERNET, RECORD_AUDIO, localizzazione, AD_ID o BILLING nei due manifest. Il ricevitore AndroidX ProfileInstallReceiver è protetto da android.permission.DUMP: non è una richiesta di DUMP dell'app.
 
+## Delta sorgente code 6 · 23/12/2026
+
+Sorgente `76fa2a1daf3dfe9524d9bf9cf67ddea226dafe4d`, [Development checks 51339318772](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51339318772): build/lint/test verdi, ma il solo artefatto conservato del run è un resoconto DEX, non un APK/AAB firmato. Le 9 richieste sopra descrivono il binario storico code 5, da ricontrollare nel manifest unito del nuovo candidato.
+
+| Dato/capacità aggiunta | Conservazione / limite | Evidenza sorgente |
+|---|---|---|
+| Consenso esplicito al blocco schermo dopo armamento | SharedPreferences private `auto_lock_consent`, predefinito disattivato. Revoca rimuove il consenso e richiede rimozione dell'admin. Entrambe le nuove regole XML escludono `auto_lock_consent.xml` dal backup e trasferimento; da verificare nel bundle. | security/AutoLockAfterArm.kt, res/xml/auto_lock_admin.xml, backup_rules.xml, data_extraction_rules.xml |
+| Widget di avvio | Intent immutabile per ID widget; Activity privata. Usa il medesimo flusso di PIN, countdown e calibrazione, non un armamento nascosto. | widget/ArmWidgetProvider.kt, AndroidManifest.xml |
+| Cancellazione eventi | Operazioni serializzate; verifica del contenuto sul disco prima di mostrare cronologia vuota; in caso di errore mantiene gli eventi e segnala il fallimento. | data/EventRepository.kt |
+
+Il nuovo receiver esportato `AutoLockAdminReceiver` è protetto da `android.permission.BIND_DEVICE_ADMIN`: è una protezione del receiver, **non** una nuova richiesta uses-permission. Dichiara soltanto `force-lock`. Il codice limita la funzione a Android 11+, dispositivo non managed profile, supporto admin, consenso e grant specifico; richiede una nuova sessione visibile, stato ARMED persistito, output e notifica consentiti. Android governa il blocco effettivo e lo sblocco: nessuna prova fisica al momento. Nessun nuovo gate promosso.
+
 ## Risposte candidate, non inviate
 
 - **Raccolta/condivisione**: proposta “No” limitata ai flussi locali identificati, non una dichiarazione definitiva. [Play](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) distingue elaborazione locale da trasferimento fuori dispositivo, inclusi eventuali SDK. Verificare sul candidato pubblicabile tutti i percorsi, backup gestiti dal sistema, log, traffico e le altre versioni distribuite prima di confermare. Non derivare un PASS dalla sola assenza di INTERNET.

@@ -17,6 +17,12 @@ SHA-256 archivio: `b8fe907b12565bae387651e8458d1f887ff8b752cc8b3da23f9a37eda6787
 - [x] dependencies.pb: 134 coordinate Maven distinte, comprese BOM e varianti, **non** 134 SDK attivi. 119 AndroidX (tra cui biometric 1.1.0 e datastore-preferences 1.2.1), 10 Kotlin/Kotlinx, 2 Okio, 1 Guava listenablefuture, 1 JetBrains annotations, 1 JSpecify. Non risultano SDK di pubblicità, analytics o Play Billing in questo inventario. Non equivale a prova di rete o assenza di ogni possibile flusso.
 - Riproduzione: verificare gli hash prima di aprire l'archivio, confrontare `apkanalyzer manifest print` sull'APK e `bundletool dump manifest --module=base` sull'AAB. Per le coordinate: nel protobuf dependencies.pb leggere i record library (campo 1), relativi identificativi Maven (campo 1), quindi gruppo, artefatto e versione (1, 2, 5); contare le triple distinte.
 
+## Candidato sorgente code 6 · aggiornamento 23/12/2026
+
+Source `76fa2a1daf3dfe9524d9bf9cf67ddea226dafe4d`, 1.0.0 (6), minSdk 26, targetSdk/compileSdk 37. [Development checks 51339318772](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51339318772) verdi (test, lintRelease, assembleDebug, assembleRelease, bundleRelease). [Artefatto 17665059750](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51339318772/artifacts/17665059750) contiene solo il resoconto DEX source-only, non l'APK/AAB. Il precedente pacchetto code 5 sopra resta evidenza storica: non include le nuove funzioni code 6.
+
+Percorso INTERNAL esistente: `build-internal.yml` manuale su main protetto, actor/titolare autorizzato, SHA sorgente esatto, massimo versionCode precedente confermato, CI latest green; costruzione unsigned e firma isolata con certificato storico. Canary di custodia privata richiesto prima dell'accesso alla chiave. Non eseguito: servono protezione main e configurazione/autorizzazione del canale privato secondo Factory, conferma del massimo storico (code 6 richiede massimo < 6). Non usare il code 5 come prova di aggiornamento o del widget/blocco code 6.
+
 ## Gate ancora aperti
 
 - [ ] Approvazione Play di package, versione, firma di upload e Play App Signing; controllare continuità con l'installato. Non riusare l'identità INTERNAL come prova della firma Store.
