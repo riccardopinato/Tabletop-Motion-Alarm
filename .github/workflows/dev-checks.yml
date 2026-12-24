@@ -47,6 +47,20 @@ jobs:
         run: |
           gradle             :app:testDebugUnitTest             :app:lintRelease             :app:assembleDebug             :app:assembleRelease             :app:bundleRelease             --no-daemon             --stacktrace
 
+      - name: Verify native 16 KiB helper regressions and actual unsigned release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_verify_native_alignment.py' -v
+          mapfile -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f)
+          mapfile -t aabs < <(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -type f)
+          [[ "${#apks[@]}" == 1 && "${#aabs[@]}" == 1 ]]
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-1.18.3.jar"
+          curl -fsSL --retry 2 -o "$BUNDLETOOL" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          printf '%s  %s\n' 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29' "$BUNDLETOOL" | sha256sum --check
+          java -jar "$BUNDLETOOL" dump config --bundle="${aabs[0]}" > "$RUNNER_TEMP/tabletop-bundle-config.txt"
+          python3 scripts/verify_native_alignment.py "${apks[0]}" "${aabs[0]}" --bundle-config "$RUNNER_TEMP/tabletop-bundle-config.txt"
+
       - name: Inspect base SDK metadata after unsigned build (no signing)
         run: |
           python3 scripts/inspect_android_sdk.py
