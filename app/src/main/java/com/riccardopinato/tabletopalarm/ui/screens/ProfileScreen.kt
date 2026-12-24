@@ -71,6 +71,15 @@ fun ProfileScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val flashTestMessage = stringResource(R.string.ux_flash_test)
+    val flashTestFailedMessage = stringResource(R.string.ux_flash_test_failed)
+    val cameraDeniedMessage = stringResource(R.string.ux_camera_denied)
+    val audioStartedMessage = stringResource(R.string.ux_audio_started)
+    val vibrationTestMessage = stringResource(R.string.ux_vibration_test)
+    val vibrationUnavailableMessage = stringResource(R.string.ux_vibration_unavailable)
+    val batteryOpenedMessage = stringResource(R.string.ux_battery_opened)
+    val batteryOpenFailedMessage = stringResource(R.string.ux_battery_open_failed)
+    val pinUpdatedMessage = stringResource(R.string.ux_pin_updated)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lockFailure = stringResource(R.string.auto_lock_not_applied)
     var autoLockEnabled by remember { mutableStateOf(AutoLockAfterArm.isEnabled(context)) }
@@ -132,13 +141,13 @@ fun ProfileScreen(
                 scope.launch {
                     statusMessage =
                         if (diagnostics.testFlash()) {
-                            context.getString(R.string.ux_flash_test)
+                            flashTestMessage
                         } else {
-                            context.getString(R.string.ux_flash_test_failed)
+                            flashTestFailedMessage
                         }
                 }
             } else {
-                statusMessage = context.getString(R.string.ux_camera_denied)
+                statusMessage = cameraDeniedMessage
             }
         }
 
@@ -271,7 +280,7 @@ fun ProfileScreen(
                         enabled = !alarmRunning,
                         onClick = {
                             diagnostics.testSound()
-                            statusMessage = context.getString(R.string.ux_audio_started)
+                            statusMessage = audioStartedMessage
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -282,9 +291,9 @@ fun ProfileScreen(
                         onClick = {
                             statusMessage =
                                 if (diagnostics.testVibration()) {
-                                    context.getString(R.string.ux_vibration_test)
+                                    vibrationTestMessage
                                 } else {
-                                    context.getString(R.string.ux_vibration_unavailable)
+                                    vibrationUnavailableMessage
                                 }
                         },
                         modifier = Modifier.weight(1f)
@@ -337,9 +346,9 @@ fun ProfileScreen(
 
                         statusMessage =
                             if (opened) {
-                                context.getString(R.string.ux_battery_opened)
+                                batteryOpenedMessage
                             } else {
-                                context.getString(R.string.ux_battery_open_failed)
+                                batteryOpenFailedMessage
                             }
                     }
                 )
@@ -414,7 +423,7 @@ fun ProfileScreen(
             onSave = { pin ->
                 scope.launch {
                     if (securityRepository.setPinIfDisarmed(pin)) {
-                        statusMessage = context.getString(R.string.ux_pin_updated)
+                        statusMessage = pinUpdatedMessage
                     }
                     showSetPin = false
                 }

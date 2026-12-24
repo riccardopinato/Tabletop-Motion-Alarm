@@ -71,6 +71,7 @@ fun AlarmScreen(
     onWidgetArmConsumed: () -> Boolean = { false }
 ) {
     val context = LocalContext.current
+    val noAlarmOutputMessage = stringResource(R.string.ux_no_alarm_output)
     val scope = rememberCoroutineScope()
 
     val settingsSnapshot by
@@ -98,7 +99,7 @@ fun AlarmScreen(
         if (outputs.any) {
             AlarmForegroundService.arm(context, outputs.mask, requestAutoLock)
         } else {
-            Toast.makeText(context, context.getString(R.string.ux_no_alarm_output), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, noAlarmOutputMessage, Toast.LENGTH_LONG).show()
         }
     }
 
