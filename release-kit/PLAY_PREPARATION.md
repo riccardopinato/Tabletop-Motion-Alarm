@@ -7,7 +7,7 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Manifest include FOREGROUND_SERVICE_SPECIAL_USE e CAMERA: descrivere avvio consapevole, scopo, stop, notifica e produrre video FGS reale.
 - [ ] Widget di armamento e blocco schermo facoltativo: dichiarare avvio esplicito, solo force-lock con consenso Android, revoca e limitazioni; collaudare su due dispositivi.
 - [ ] Allarme/sensori: non promettere protezione antifurto garantita, background permanente o funzionalità OEM non testate.
-- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 6. I code 4–5 restano storici.
+- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 7, incluso #28. I code 4–6 restano precedenti.
 - [ ] Verificare identità, firma persistente e SHA dell'esatto candidato APK/AAB; nessun gate di firma chiuso da questa correzione.
 
 ## Standard comune per app monetizzabili
@@ -30,6 +30,6 @@ Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](htt
 - [Six storefront and release-note drafts](PLAY_LISTING_DRAFT.md) (not an assertion of runtime language parity).
 - [Privacy policy draft / not published](PRIVACY_POLICY_DRAFT.md).
 - [Owner QA, FGS declaration, recording procedure and Play decisions](OWNER_QA_AND_FGS.md).
-- [Existing signed INTERNAL 1.0.0 (5)](ANDROID_RELEASE_GAPS.md) is historical QA only, not code 6, Store or upgrade evidence. Current source 1.0.0 (6) has green development checks but no retained signed candidate. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
+- [Previous signed INTERNAL 1.0.0 (6)](ANDROID_RELEASE_GAPS.md), run 51571714670, is historical private QA only; it does not contain #28. Source code 7 requires its own CI and signed candidate. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
 - [Compiled permissions, backup rules and candidate Data Safety answers](DATA_SAFETY_SOURCE_MATRIX.md). Profilo → Info e privacy is a summary: align retention, deletion, operator and contact with the final [public policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) before distribution.
 - [Asset specifications and provenance](store-assets/README.md). No runtime change or promotion of the 14 manifest gates.

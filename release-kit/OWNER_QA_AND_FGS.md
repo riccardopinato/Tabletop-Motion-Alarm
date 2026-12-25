@@ -1,6 +1,6 @@
 # Tabletop Motion Alarm · una sessione per collaudo, immagini e video
 
-**Stato: da eseguire.** Il [candidato INTERNAL](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253) è 1.0.0 (5), package `com.riccardopinato.tabletopalarm`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Se già presente e verificato, riusalo. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile. In caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play. **Code 5 storico:** non contiene widget e blocco schermo code 6. Eseguire i test specifici sotto soltanto con il nuovo candidato INTERNAL firmato e verificato; non è ancora disponibile.
+**Stato: da eseguire sul nuovo candidato.** Il precedente INTERNAL 1.0.0 (6), package `com.riccardopinato.tabletopalarm`, è stato firmato e depositato privatamente con [run 51571714670](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51571714670), ma non comprende #28. Il sorgente code 7 deve essere costruito e verificato separatamente prima delle prove e delle schermate Store. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile; in caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play. La matrice seguente si applica al nuovo candidato identificato da SHA e firma; il code 5 resta storico e privo di widget e blocco schermo.
 
 ## Un solo passaggio sul telefono di prova
 
@@ -14,7 +14,9 @@ Usa un ambiente tranquillo, volume sicuro, dati sintetici e batteria OEM standar
 
 **Consegna unica:** 4 schermate originali, filmato, modello/Android, codice e impronta, tempi, esiti o anomalie. Per il listing telefono servono almeno 2 schermate reali, JPEG o PNG RGB senza alpha, 320–3840 px, lato lungo ≤2,3× il corto. Non forzare un rapporto diverso deformando la UI. Per i formati promozionali: 4 immagini 9:16 da almeno 1080×1920 se prodotte nativamente. [Specifiche](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 
-## Matrice code 6 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+## Matrice code 7 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+
+Prima di riprendere la matrice: su una installazione di test compatibile, annotare SHA e versione del nuovo candidato, verificare onboarding (cinque passaggi, salta, indietro, testo leggibile) e schermata Allarme, senza armamento o concessioni automatiche. Catturare soltanto schermate effettive del nuovo APK con dati sintetici e lingua identificata; verificare IT/EN/DE/ES/FR/PT rispetto alla scheda Store. Non riutilizzare screenshot o video del code 6 come prova del code 7.
 
 Ripetere su due modelli Android (ad es. Redmi/Samsung), con build/package/certificato/SHA annotati e dati sintetici. Verificare anche la configurazione predefinita con blocco facoltativo disattivato.
 
