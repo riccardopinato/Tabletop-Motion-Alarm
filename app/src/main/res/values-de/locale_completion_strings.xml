@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locale_events_kicker">VERLAUF</string>
+    <string name="locale_events_title">Ereignisse</string>
+    <string name="locale_events_clear">Löschen</string>
+    <string name="locale_events_empty_title">Keine Ereignisse</string>
+    <string name="locale_events_empty_body">Aktivierungen und erkannte Bewegungen erscheinen hier.</string>
+    <string name="locale_event_arming_started">Aktivierung gestartet</string>
+    <string name="locale_event_armed">Alarm aktiv</string>
+    <string name="locale_event_triggered">Bewegung erkannt</string>
+    <string name="locale_event_disarmed">Alarm deaktiviert</string>
+    <string name="locale_event_cancelled">Aktivierung abgebrochen</string>
+    <string name="locale_event_error">Fehler</string>
+    <string name="locale_status_preparing">Alarm wird vorbereitet…</string>
+    <string name="locale_notification_preparing_title">Alarm vorbereiten</string>
+    <string name="locale_notification_prepare_body">Lege das Telefon ab und halte es ruhig.</string>
+    <string name="locale_status_countdown">Lege das Telefon ab. Aktivierung in %1$d s</string>
+    <string name="locale_notification_countdown">Aktivierung in %1$d s</string>
+    <string name="locale_status_calibrating">Sensoren werden kalibriert… Halte das Telefon ruhig.</string>
+    <string name="locale_notification_calibrating_title">Kalibrierung</string>
+    <string name="locale_notification_calibration_body">Halte das Telefon ruhig.</string>
+    <string name="locale_status_armed">Schutz aktiv. Das Gerät nicht bewegen.</string>
+    <string name="locale_notification_armed_title">Schutz aktiv</string>
+    <string name="locale_notification_armed_body">Eine Bewegung des Telefons löst den Alarm aus.</string>
+    <string name="locale_sensor_missing">Beschleunigungssensor nicht verfügbar.</string>
+    <string name="locale_notification_sensor_error">Sensorfehler</string>
+    <string name="locale_status_triggered">Bewegung erkannt!</string>
+    <string name="locale_notification_triggered_title">⚠ Bewegung erkannt</string>
+    <string name="locale_notification_triggered_body">Öffne die App und bestätige deine Identität, um den Alarm zu stoppen.</string>
+    <string name="locale_notification_triggered_no_recovery">Wiederherstellung nicht verfügbar. Bestätige deine Identität, um den Alarm zu stoppen.</string>
+    <string name="locale_notification_interrupted">Überwachung unterbrochen</string>
+    <string name="locale_storage_error">Sitzung konnte nicht gespeichert werden. Prüfe den Gerätespeicher.</string>
+    <string name="locale_stopped_storage_error">Alarm gestoppt. Sitzung konnte nicht gespeichert werden. Prüfe den Gerätespeicher.</string>
+    <string name="locale_channel_monitor">Diebstahlüberwachung</string>
+    <string name="locale_channel_monitor_description">Wird angezeigt, solange der Tischalarm aktiv ist.</string>
+    <string name="locale_channel_alarm">Bewegungsalarm</string>
+    <string name="locale_channel_alarm_description">Benachrichtigung, wenn eine Bewegung erkannt wird.</string>
+    <string name="locale_notification_recover_triggered">Alarm wird wiederhergestellt. Öffne die App zum Deaktivieren.</string>
+    <string name="locale_notification_recover_title">Schutz wird wiederhergestellt</string>
+    <string name="locale_notification_recover_body">Sensorüberwachung wird neu gestartet.</string>
+    <string name="locale_status_checking_outputs">Warnsignale werden geprüft…</string>
+    <string name="locale_status_recovering">Schutz wird wiederhergestellt…</string>
+    <string name="locale_status_recalibrating">Schutz wird wiederhergestellt und neu kalibriert…</string>
+    <string name="locale_notification_recalibrating_body">Sensoren werden neu kalibriert.</string>
+    <string name="locale_output_lost_default">Schutz nicht bestätigt.</string>
+    <string name="locale_unlock_hint">Vor erneuter Aktivierung entsperren.</string>
+</resources>

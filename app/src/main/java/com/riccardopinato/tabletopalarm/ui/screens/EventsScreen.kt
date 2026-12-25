@@ -63,21 +63,21 @@ fun EventsScreen(
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 Text(
-                    text = "CRONOLOGIA",
+                    text = stringResource(R.string.locale_events_kicker),
                     style = MaterialTheme.typography.labelMedium,
                     color = OmniAccent,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "Eventi",
+                    text = stringResource(R.string.locale_events_title),
                     style = MaterialTheme.typography.headlineLarge
                 )
             }
 
             if (events.isNotEmpty()) {
                 Text(
-                    text = "Cancella",
+                    text = stringResource(R.string.locale_events_clear),
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.small)
                         .clickable(onClick = eventRepository::clear)
@@ -103,13 +103,13 @@ fun EventsScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Nessun evento",
+                        text = stringResource(R.string.locale_events_empty_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
-                        text = "Le attivazioni e i rilevamenti compariranno qui.",
+                        text = stringResource(R.string.locale_events_empty_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -156,7 +156,7 @@ private fun EventPanel(
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = event.type.toItalianLabel(),
+                    text = stringResource(event.type.labelRes()),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -191,14 +191,14 @@ private fun eventAccent(
         AlarmEventType.ERROR -> OmniDanger
     }
 
-private fun AlarmEventType.toItalianLabel(): String =
+private fun AlarmEventType.labelRes(): Int =
     when (this) {
-        AlarmEventType.ARMING_STARTED -> "Armamento avviato"
-        AlarmEventType.ARMED -> "Allarme armato"
-        AlarmEventType.TRIGGERED -> "Movimento rilevato"
-        AlarmEventType.DISARMED -> "Allarme disattivato"
-        AlarmEventType.CANCELED -> "Armamento annullato"
-        AlarmEventType.ERROR -> "Errore"
+        AlarmEventType.ARMING_STARTED -> R.string.locale_event_arming_started
+        AlarmEventType.ARMED -> R.string.locale_event_armed
+        AlarmEventType.TRIGGERED -> R.string.locale_event_triggered
+        AlarmEventType.DISARMED -> R.string.locale_event_disarmed
+        AlarmEventType.CANCELED -> R.string.locale_event_cancelled
+        AlarmEventType.ERROR -> R.string.locale_event_error
     }
 
 private fun formatEventTimestamp(

@@ -1,14 +1,14 @@
 # Tabletop Motion Alarm — Google Play App Factory compliance handoff
 
-PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7abdd315a72a7b. **SOURCE INVENTORY / ZERO VERIFIED PASS.**
+PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7abdd315a72a7b. **SOURCE INVENTORY / NO STORE CERTIFICATION.** Historical checklist followed by current INTERNAL evidence.
 
 ## Priorità specifiche
-- [ ] Modello commerciale: app paid-upfront senza Play Billing nel pacchetto, prezzo EUR 4.99 da confermare in Play prima della prima pubblicazione.
+- [ ] Modello commerciale: app paid-upfront senza Play Billing nel pacchetto, prezzo EUR 4.99 confermato dall'owner, non attivato in Play.
 - [ ] Manifest include FOREGROUND_SERVICE_SPECIAL_USE e CAMERA: descrivere avvio consapevole, scopo, stop, notifica e produrre video FGS reale.
 - [ ] Widget di armamento e blocco schermo facoltativo: dichiarare avvio esplicito, solo force-lock con consenso Android, revoca e limitazioni; collaudare su due dispositivi.
 - [ ] Allarme/sensori: non promettere protezione antifurto garantita, background permanente o funzionalità OEM non testate.
-- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 6. I code 4–5 restano storici.
-- [ ] Verificare identità, firma persistente e SHA dell'esatto candidato APK/AAB; nessun gate di firma chiuso da questa correzione.
+- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 7, incluso #28. I code 4–6 restano precedenti.
+- [x] Identità tecnica INTERNAL del code 7 verificata sui byte effettivi: source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, run 51722096834, [APK/AAB SHA-256, firma storica e limiti](ANDROID_RELEASE_GAPS.md). Nessun gate Play App Signing, distribuzione o fisico chiuso da questa verifica.
 
 ## Standard comune per app monetizzabili
 - [ ] Identità legale Play, merchant/pagamenti, VAT/fisco/partita IVA da verificare con professionista; status trader e supporto.
@@ -30,6 +30,6 @@ Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](htt
 - [Six storefront and release-note drafts](PLAY_LISTING_DRAFT.md) (not an assertion of runtime language parity).
 - [Privacy policy draft / not published](PRIVACY_POLICY_DRAFT.md).
 - [Owner QA, FGS declaration, recording procedure and Play decisions](OWNER_QA_AND_FGS.md).
-- [Existing signed INTERNAL 1.0.0 (5)](ANDROID_RELEASE_GAPS.md) is historical QA only, not code 6, Store or upgrade evidence. Current source 1.0.0 (6) has green development checks but no retained signed candidate. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
+- [Current signed INTERNAL 1.0.0 (7)](ANDROID_RELEASE_GAPS.md), run 51722096834, includes #28 and has its own exact-source CI and private receipt. Code 6 is historical. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
 - [Compiled permissions, backup rules and candidate Data Safety answers](DATA_SAFETY_SOURCE_MATRIX.md). Profilo → Info e privacy is a summary: align retention, deletion, operator and contact with the final [public policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) before distribution.
 - [Asset specifications and provenance](store-assets/README.md). No runtime change or promotion of the 14 manifest gates.

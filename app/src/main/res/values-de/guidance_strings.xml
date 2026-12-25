@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Schütze dein Smartphone</string>
+    <string name="guidance_protect_body">Lege dein Gerät ab, aktiviere den Alarm und lass die Sensoren Bewegungen erkennen.</string>
+    <string name="guidance_reaction_title">Sofortige Reaktion</string>
+    <string name="guidance_reaction_body">Wenn sich das Smartphone bewegt, versucht die App, die ausgewählten und verfügbaren Warnsignale auszulösen.</string>
+    <string name="guidance_security_title">Nur du kannst ihn stoppen</string>
+    <string name="guidance_security_body">Richte eine PIN ein und nutze, sofern verfügbar, die Biometrie, um den Alarm schnell zu deaktivieren.</string>
+    <string name="guidance_test_title">Probiere es aus</string>
+    <string name="guidance_test_body">Richte deine PIN ein und lass die automatische Bildschirmsperre aus. Lege das Smartphone auf den Tisch, aktiviere den Alarm und warte, bis er aktiv ist. Hebe es einmal an und prüfe die Warnsignale. Deaktiviere mit PIN oder bereits aktivierter Biometrie.</string>
+    <string name="guidance_battery_title">Teste bei ausgeschaltetem Display</string>
+    <string name="guidance_battery_generic">Wiederhole den Test bei ausgeschaltetem Display. Nur wenn die Überwachung abbricht, öffne Profil → Akkueinstellungen und prüfe die Einschränkungen der App. Teste erneut: Keine Einstellung garantiert die Überwachung auf jedem Gerät.</string>
+    <string name="guidance_battery_xiaomi">Wiederhole den Test bei ausgeschaltetem Display. Wenn die Überwachung abbricht, öffne Profil → Akkueinstellungen. Prüfe bei Xiaomi, Redmi und POCO den Energiesparmodus und die Hintergrundbeschränkungen für Tabletop. Die Menüs variieren je nach MIUI- oder HyperOS-Version. Teste nach jeder Änderung erneut.</string>
+    <string name="guidance_battery_samsung">Wiederhole den Test bei ausgeschaltetem Display. Wenn die Überwachung abbricht, öffne Profil → Akkueinstellungen. Prüfe bei Samsung unter Akku → Grenzen der Hintergrundnutzung, dass Tabletop nicht im tiefen Standby ist. Menüs können abweichen. Teste nach jeder Änderung erneut.</string>
+    <string name="guidance_continue">WEITER</string>
+    <string name="guidance_start">STARTEN</string>
+    <string name="guidance_skip">Überspringen</string>
+</resources>

@@ -1,6 +1,6 @@
 # Tabletop Motion Alarm · una sessione per collaudo, immagini e video
 
-**Stato: da eseguire.** Il [candidato INTERNAL](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/49803278822/artifacts/17004267253) è 1.0.0 (5), package `com.riccardopinato.tabletopalarm`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Se già presente e verificato, riusalo. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile. In caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova un upgrade né la distribuzione Play. **Code 5 storico:** non contiene widget e blocco schermo code 6. Eseguire i test specifici sotto soltanto con il nuovo candidato INTERNAL firmato e verificato; non è ancora disponibile.
+**Stato: da eseguire sul nuovo candidato INTERNAL code 7.** Firmato e identificato dal [run 51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834), source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, SHA APK `db73cd45c9c30b31a9dd52f8152d5025cc4017e73eaaa1a14068068cbd1fd964`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Il precedente code 6 ha solo una prova fisica preliminare, non comprende #28 e non sostituisce le prove code 7. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile; in caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova la distribuzione Play; l'upgrade resta una prova distinta da registrare. Il code 5 resta storico e privo di widget e blocco schermo.
 
 ## Un solo passaggio sul telefono di prova
 
@@ -14,7 +14,9 @@ Usa un ambiente tranquillo, volume sicuro, dati sintetici e batteria OEM standar
 
 **Consegna unica:** 4 schermate originali, filmato, modello/Android, codice e impronta, tempi, esiti o anomalie. Per il listing telefono servono almeno 2 schermate reali, JPEG o PNG RGB senza alpha, 320–3840 px, lato lungo ≤2,3× il corto. Non forzare un rapporto diverso deformando la UI. Per i formati promozionali: 4 immagini 9:16 da almeno 1080×1920 se prodotte nativamente. [Specifiche](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 
-## Matrice code 6 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+## Matrice code 7 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+
+Prima di riprendere la matrice: su una installazione di test compatibile, annotare SHA e versione del nuovo candidato, verificare onboarding (cinque passaggi, salta, indietro, testo leggibile) e schermata Allarme, senza armamento o concessioni automatiche. Catturare soltanto schermate effettive del nuovo APK con dati sintetici e lingua identificata; verificare IT/EN/DE/ES/FR/PT rispetto alla scheda Store. Non riutilizzare screenshot o video del code 6 come prova del code 7.
 
 Ripetere su due modelli Android (ad es. Redmi/Samsung), con build/package/certificato/SHA annotati e dati sintetici. Verificare anche la configurazione predefinita con blocco facoltativo disattivato.
 
@@ -40,6 +42,12 @@ Type: **specialUse** (`FOREGROUND_SERVICE_SPECIAL_USE`). [Requisiti dichiarazion
 - **If interrupted:** A movement during the gap could go undetected or an active warning could stop. Recovery cannot replace missed sensor readings.
 - **Optional screen lock:** A separate explicit Device Admin opt-in allows Android force-lock after a new successful visible arming session with permitted notification. It is not required for motion monitoring and can be revoked; it does not hide the notification or provide additional admin policies. The home widget launches the same visible arming flow.
 - **Evidence:** video URL pending. Supply a reviewer-accessible link to the real sequence above only after consent and review. No simulated recording or automatic upload.
+
+## Classificazione dei contenuti (IARC) · da verificare in Console
+
+- Nessuna classificazione attribuita: il titolare compila il questionario reale in Contenuti app, verifica categoria e target di età separatamente, conserva ricevuta e revisione.
+- Inventario di supporto: allarme locale attivato dall’utente con PIN e avvisi audio, vibrazione e flash; eventuale blocco schermo consensuale. Vedere [matrice dati e permessi](DATA_SAFETY_SOURCE_MATRIX.md) e protocollo fisico sopra; non inferire risposte IARC o idoneità minori dai soli permessi.
+- [Procedura ufficiale Play](https://support.google.com/googleplay/android-developer/answer/9859655?hl=it). Nessun questionario inviato o rating previsto.
 
 ## Decisioni accorpate del titolare
 

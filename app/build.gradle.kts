@@ -12,7 +12,7 @@ android {
         applicationId = "com.riccardopinato.tabletopalarm"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
+        versionCode = 7
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
