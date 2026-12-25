@@ -71,6 +71,7 @@ fun AlarmScreen(
     onWidgetArmConsumed: () -> Boolean = { false }
 ) {
     val context = LocalContext.current
+    val noAlarmOutputMessage = stringResource(R.string.ux_no_alarm_output)
     val scope = rememberCoroutineScope()
 
     val settingsSnapshot by
@@ -98,7 +99,7 @@ fun AlarmScreen(
         if (outputs.any) {
             AlarmForegroundService.arm(context, outputs.mask, requestAutoLock)
         } else {
-            Toast.makeText(context, AlarmOutputs.NONE_MESSAGE, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, noAlarmOutputMessage, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -251,8 +252,8 @@ fun AlarmScreen(
         )
 
         UtilitySectionHeader(
-            title = "COUNTDOWN",
-            trailing = "${settings.countdownSeconds}s"
+            title = stringResource(R.string.ux_countdown),
+            trailing = stringResource(R.string.ux_seconds, settings.countdownSeconds)
         )
 
         Row(
@@ -261,7 +262,7 @@ fun AlarmScreen(
         ) {
             listOf(3, 5, 10, 15).forEach { seconds ->
                 UtilityChoice(
-                    label = "${seconds}s",
+                    label = stringResource(R.string.ux_seconds, seconds),
                     selected = settings.countdownSeconds == seconds,
                     enabled = runtime.phase == AlarmPhase.DISARMED,
                     onClick = {
@@ -275,8 +276,8 @@ fun AlarmScreen(
         }
 
         UtilitySectionHeader(
-            title = "SENSIBILITÀ",
-            trailing = settings.sensitivity.label
+            title = stringResource(R.string.ux_sensitivity),
+            trailing = sensitivityLabel(settings.sensitivity)
         )
 
         Row(
@@ -285,7 +286,7 @@ fun AlarmScreen(
         ) {
             Sensitivity.entries.forEach { sensitivity ->
                 UtilityChoice(
-                    label = sensitivity.label,
+                    label = sensitivityLabel(sensitivity),
                     selected = settings.sensitivity == sensitivity,
                     enabled = runtime.phase == AlarmPhase.DISARMED,
                     onClick = {
@@ -303,8 +304,8 @@ fun AlarmScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 SettingSwitchRow(
-                    title = "Sirena",
-                    subtitle = "Tono di allarme locale",
+                    title = stringResource(R.string.ux_siren),
+                    subtitle = stringResource(R.string.ux_siren_hint),
                     checked = settings.soundEnabled,
                     enabled = runtime.phase == AlarmPhase.DISARMED,
                     onCheckedChange = {
@@ -315,8 +316,8 @@ fun AlarmScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Vibrazione",
-                    subtitle = "Pattern continuo durante l'allarme",
+                    title = stringResource(R.string.ux_vibration),
+                    subtitle = stringResource(R.string.ux_vibration_hint),
                     checked = settings.vibrationEnabled,
                     enabled =
                         runtime.phase == AlarmPhase.DISARMED &&
@@ -329,12 +330,12 @@ fun AlarmScreen(
                 )
 
                 SettingSwitchRow(
-                    title = "Flash LED",
+                    title = stringResource(R.string.ux_flash_led),
                     subtitle =
                         if (hardware.hasFlash) {
-                            "Lampeggio rapido durante l'allarme"
+                            stringResource(R.string.ux_flash_hint)
                         } else {
-                            "Non disponibile su questo dispositivo"
+                            stringResource(R.string.ux_flash_unavailable)
                         },
                     checked = settings.flashEnabled && hardware.hasFlash,
                     enabled =
@@ -399,3 +400,13 @@ private fun actionLabel(
         AlarmPhase.TRIGGERED -> stringResource(R.string.alarm_action_unlock_disarm)
         AlarmPhase.ERROR -> stringResource(R.string.alarm_action_close)
     }
+
+@Composable
+private fun sensitivityLabel(sensitivity: Sensitivity): String =
+    stringResource(
+        when (sensitivity) {
+            Sensitivity.LOW -> R.string.ux_sensitivity_low
+            Sensitivity.MEDIUM -> R.string.ux_sensitivity_medium
+            Sensitivity.HIGH -> R.string.ux_sensitivity_high
+        }
+    )

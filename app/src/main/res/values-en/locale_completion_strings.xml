@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locale_events_kicker">HISTORY</string>
+    <string name="locale_events_title">Events</string>
+    <string name="locale_events_clear">Clear</string>
+    <string name="locale_events_empty_title">No events</string>
+    <string name="locale_events_empty_body">Activations and detections will appear here.</string>
+    <string name="locale_event_arming_started">Activation started</string>
+    <string name="locale_event_armed">Alarm active</string>
+    <string name="locale_event_triggered">Movement detected</string>
+    <string name="locale_event_disarmed">Alarm deactivated</string>
+    <string name="locale_event_cancelled">Activation cancelled</string>
+    <string name="locale_event_error">Error</string>
+    <string name="locale_status_preparing">Preparing alarm…</string>
+    <string name="locale_notification_preparing_title">Preparing alarm</string>
+    <string name="locale_notification_prepare_body">Place the phone down and keep it still.</string>
+    <string name="locale_status_countdown">Place the phone down. Activation in %1$d s</string>
+    <string name="locale_notification_countdown">Activation in %1$d s</string>
+    <string name="locale_status_calibrating">Calibrating sensors… keep the phone still.</string>
+    <string name="locale_notification_calibrating_title">Calibration</string>
+    <string name="locale_notification_calibration_body">Keep the phone still.</string>
+    <string name="locale_status_armed">Protection active. Keep the device still.</string>
+    <string name="locale_notification_armed_title">Protection active</string>
+    <string name="locale_notification_armed_body">Moving the phone will trigger the alarm.</string>
+    <string name="locale_sensor_missing">Accelerometer unavailable.</string>
+    <string name="locale_notification_sensor_error">Sensor error</string>
+    <string name="locale_status_triggered">Movement detected!</string>
+    <string name="locale_notification_triggered_title">⚠ Movement detected</string>
+    <string name="locale_notification_triggered_body">Open the app and authenticate to stop the alarm.</string>
+    <string name="locale_notification_triggered_no_recovery">Recovery unavailable. Authenticate to stop the alarm.</string>
+    <string name="locale_notification_interrupted">Monitoring interrupted</string>
+    <string name="locale_storage_error">Could not save the session. Check device storage.</string>
+    <string name="locale_stopped_storage_error">Alarm stopped. Could not save the session. Check device storage.</string>
+    <string name="locale_channel_monitor">Anti-theft monitoring</string>
+    <string name="locale_channel_monitor_description">Shown while the tabletop alarm is active.</string>
+    <string name="locale_channel_alarm">Movement alarm</string>
+    <string name="locale_channel_alarm_description">Notification when movement is detected.</string>
+    <string name="locale_notification_recover_triggered">Restoring alarm. Open the app to deactivate it.</string>
+    <string name="locale_notification_recover_title">Restoring protection</string>
+    <string name="locale_notification_recover_body">Restarting sensor monitoring.</string>
+    <string name="locale_status_checking_outputs">Checking alerts…</string>
+    <string name="locale_status_recovering">Restoring protection…</string>
+    <string name="locale_status_recalibrating">Restoring protection and recalibrating…</string>
+    <string name="locale_notification_recalibrating_body">Recalibrating sensors.</string>
+    <string name="locale_output_lost_default">Protection not confirmed.</string>
+    <string name="locale_unlock_hint">Unlock before reactivating.</string>
+</resources>

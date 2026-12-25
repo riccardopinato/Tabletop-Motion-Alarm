@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Protège ton téléphone</string>
+    <string name="guidance_protect_body">Pose ton appareil, active l’alarme et laisse les capteurs détecter les mouvements.</string>
+    <string name="guidance_reaction_title">Réaction immédiate</string>
+    <string name="guidance_reaction_body">Si le téléphone bouge, l’application tente de déclencher les alertes sélectionnées et disponibles.</string>
+    <string name="guidance_security_title">Toi seul peux l’arrêter</string>
+    <string name="guidance_security_body">Configure un code PIN et, si elle est disponible, utilise la biométrie pour désactiver rapidement l’alarme.</string>
+    <string name="guidance_test_title">Fais un essai</string>
+    <string name="guidance_test_body">Configure ton code PIN et laisse le verrouillage automatique de l’écran désactivé. Pose le téléphone sur la table, active l’alarme et attends son activation. Soulève-le une fois et vérifie les alertes. Désactive avec le code PIN ou la biométrie déjà activée.</string>
+    <string name="guidance_battery_title">Teste avec l’écran éteint</string>
+    <string name="guidance_battery_generic">Répète l’essai avec l’écran éteint. Si la surveillance s’interrompt, ouvre Profil → Paramètres de batterie et vérifie les restrictions de l’application. Refais l’essai : aucun réglage ne garantit la surveillance sur tous les appareils.</string>
+    <string name="guidance_battery_xiaomi">Répète l’essai avec l’écran éteint. Si la surveillance s’interrompt, ouvre Profil → Paramètres de batterie. Sur Xiaomi, Redmi et POCO, vérifie l’économiseur de batterie et les restrictions de Tabletop en arrière-plan. Les menus varient selon MIUI ou HyperOS. Refais l’essai après chaque changement.</string>
+    <string name="guidance_battery_samsung">Répète l’essai avec l’écran éteint. Si la surveillance s’interrompt, ouvre Profil → Paramètres de batterie. Sur Samsung, vérifie Batterie → Limites d’utilisation en arrière-plan : Tabletop ne doit pas être en veille profonde. Les menus peuvent varier. Refais l’essai après chaque changement.</string>
+    <string name="guidance_continue">CONTINUER</string>
+    <string name="guidance_start">COMMENCER</string>
+    <string name="guidance_skip">Passer</string>
+</resources>

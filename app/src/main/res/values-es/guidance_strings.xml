@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guidance_protect_title">Protege tu teléfono</string>
+    <string name="guidance_protect_body">Deja el dispositivo sobre una superficie, activa la alarma y permite que los sensores detecten movimientos.</string>
+    <string name="guidance_reaction_title">Respuesta inmediata</string>
+    <string name="guidance_reaction_body">Si el teléfono se mueve, la aplicación intenta activar los avisos seleccionados y disponibles.</string>
+    <string name="guidance_security_title">Solo tú puedes detenerla</string>
+    <string name="guidance_security_body">Configura un PIN y, si está disponible, utiliza la biometría para desactivar la alarma rápidamente.</string>
+    <string name="guidance_test_title">Haz una prueba</string>
+    <string name="guidance_test_body">Configura tu PIN y deja desactivado el bloqueo automático de pantalla. Coloca el teléfono sobre la mesa, activa la alarma y espera a que esté activa. Levántalo una vez y comprueba los avisos. Desactiva con el PIN o la biometría ya habilitada.</string>
+    <string name="guidance_battery_title">Prueba con la pantalla apagada</string>
+    <string name="guidance_battery_generic">Repite la prueba con la pantalla apagada. Solo si se interrumpe la supervisión, abre Perfil → Ajustes de batería y revisa las restricciones de la aplicación. Prueba de nuevo: ningún ajuste garantiza la supervisión en todos los dispositivos.</string>
+    <string name="guidance_battery_xiaomi">Repite la prueba con la pantalla apagada. Si se interrumpe la supervisión, abre Perfil → Ajustes de batería. En Xiaomi, Redmi y POCO, revisa el ahorro de batería y las restricciones de Tabletop en segundo plano. Los menús varían según la versión de MIUI o HyperOS. Repite la prueba tras cualquier cambio.</string>
+    <string name="guidance_battery_samsung">Repite la prueba con la pantalla apagada. Si se interrumpe la supervisión, abre Perfil → Ajustes de batería. En Samsung revisa Batería → Límites de uso en segundo plano y comprueba que Tabletop no esté en suspensión profunda. Los menús pueden variar. Repite la prueba tras cualquier cambio.</string>
+    <string name="guidance_continue">CONTINUAR</string>
+    <string name="guidance_start">EMPEZAR</string>
+    <string name="guidance_skip">Omitir</string>
+</resources>

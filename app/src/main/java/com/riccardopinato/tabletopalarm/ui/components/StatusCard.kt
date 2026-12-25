@@ -20,8 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.riccardopinato.tabletopalarm.R
 import com.riccardopinato.tabletopalarm.hardware.HardwareSnapshot
 import com.riccardopinato.tabletopalarm.service.AlarmPhase
 import com.riccardopinato.tabletopalarm.service.AlarmRuntimeState
@@ -40,7 +42,7 @@ fun AlarmStatusCard(
     hardware: HardwareSnapshot
 ) {
     if (runtime.phase == AlarmPhase.DISARMED) {
-        HardwarePanel(hardware)
+        HardwarePanel(hardware, countdownTotal)
     } else {
         ActiveAlarmPanel(
             runtime = runtime,
@@ -51,8 +53,12 @@ fun AlarmStatusCard(
 
 @Composable
 private fun HardwarePanel(
-    hardware: HardwareSnapshot
+    hardware: HardwareSnapshot,
+    countdownTotal: Int
 ) {
+    val missingOptional = unavailableOptionalHardware(hardware)
+    val missingLabels = missingOptional.map { stringResource(it) }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
@@ -63,78 +69,62 @@ private fun HardwarePanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Hardware",
+                text = stringResource(R.string.ux_alarm_idle),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = OmniHeroText
             )
 
-            HardwareRow(
-                label = "Accelerometro",
-                ready = hardware.hasAccelerometer
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (hardware.hasAccelerometer) OmniAccent else OmniDanger)
+                )
+                Text(
+                    text = stringResource(
+                        if (hardware.hasAccelerometer) R.string.ux_accelerometer_ready
+                        else R.string.ux_accelerometer_required
+                    ),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OmniHeroText
+                )
+            }
 
-            HardwareRow(
-                label = "Giroscopio",
-                ready = hardware.hasGyroscope
-            )
+            if (missingLabels.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.ux_optional_missing, missingLabels.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OmniHeroMuted
+                )
+            }
 
-            HardwareRow(
-                label = "Flash",
-                ready = hardware.hasFlash
-            )
-
-            HardwareRow(
-                label = "Vibrazione",
-                ready = hardware.hasVibrator,
-                readyText = "Pronta"
-            )
+            if (hardware.hasAccelerometer) {
+                Text(
+                    text = stringResource(R.string.ux_arm_explanation, countdownTotal),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OmniHeroMuted
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun HardwareRow(
-    label: String,
-    ready: Boolean,
-    readyText: String = "Pronto"
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = OmniHeroMuted
-        )
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (ready) OmniAccent else OmniDanger
-                    )
-            )
-
-            Text(
-                text = if (ready) readyText else "Non disponibile",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = OmniHeroText
-            )
-        }
-    }
+// Report every missing optional component, without treating it as a missing
+// mandatory accelerometer or claiming that alarm output permissions are granted.
+internal fun unavailableOptionalHardware(hardware: HardwareSnapshot): List<Int> = buildList {
+    if (!hardware.hasGyroscope) add(R.string.ux_gyroscope)
+    if (!hardware.hasFlash) add(R.string.ux_flash)
+    if (!hardware.hasVibrator) add(R.string.ux_vibration)
 }
 
 @Composable
@@ -225,15 +215,16 @@ private fun ActiveAlarmPanel(
     }
 }
 
+@Composable
 private fun phaseTitle(
     phase: AlarmPhase
 ): String =
     when (phase) {
-        AlarmPhase.DISARMED -> "Hardware"
-        AlarmPhase.ARMING -> "Armamento"
-        AlarmPhase.CALIBRATING -> "Calibrazione"
-        AlarmPhase.ARMED -> "Protezione attiva"
-        AlarmPhase.TRIGGERED -> "Movimento rilevato"
-        AlarmPhase.OUTPUT_LOST -> "Monitoraggio interrotto"
-        AlarmPhase.ERROR -> "Errore"
+        AlarmPhase.DISARMED -> stringResource(R.string.ux_alarm_idle)
+        AlarmPhase.ARMING -> stringResource(R.string.ux_phase_arming)
+        AlarmPhase.CALIBRATING -> stringResource(R.string.ux_phase_calibrating)
+        AlarmPhase.ARMED -> stringResource(R.string.ux_phase_armed)
+        AlarmPhase.TRIGGERED -> stringResource(R.string.triggered_motion_detected)
+        AlarmPhase.OUTPUT_LOST -> stringResource(R.string.ux_phase_output_lost)
+        AlarmPhase.ERROR -> stringResource(R.string.ux_phase_error)
     }

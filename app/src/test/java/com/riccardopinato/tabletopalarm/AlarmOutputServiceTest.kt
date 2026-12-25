@@ -495,6 +495,7 @@ class AlarmOutputServiceTest {
         assertEquals(2, store.read()?.outputMask)
     }
 
+    @Config(qualifiers = "it")
     @Test fun lastAlertLostReplacesProtectionNotificationAndRemainsLocked() {
         configure(vibration = true)
         arm(2)
