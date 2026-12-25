@@ -6,7 +6,7 @@ Source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, app 1.0.0 (7); signed INTERNA
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (64/80): Imposta un allarme quando il telefono appoggiato viene spostato.
+Short (72/80): Allarme offline se il telefono appoggiato viene mosso. Senza pubblicità.
 
 Full description (1007/4000):
 
@@ -24,7 +24,7 @@ Release notes (115/500): Prima versione: allarme di movimento, timer, sensibilit
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (64/80): Arm a motion alarm that reacts when your resting phone is moved.
+Short (52/80): Offline motion alarm for your resting phone. No ads.
 
 Full description (896/4000):
 
@@ -42,7 +42,7 @@ Release notes (111/500): First release: motion alarm, countdown, sensitivity, PI
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (69/80): Activa una alarma si alguien mueve el teléfono mientras está apoyado.
+Short (64/80): Alarma sin conexión si mueven tu teléfono apoyado. Sin anuncios.
 
 Full description (1052/4000):
 
@@ -60,7 +60,7 @@ Release notes (127/500): Primera versión: alarma de movimiento, cuenta atrás, 
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (55/80): Activez une alarme si votre téléphone posé est déplacé.
+Short (70/80): Alarme hors ligne si votre téléphone posé est déplacé. Sans publicité.
 
 Full description (1167/4000):
 
@@ -78,7 +78,7 @@ Release notes (141/500): Première version : alarme de mouvement, compte à rebo
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (57/80): Aktiviere einen Bewegungsalarm für dein abgelegtes Handy.
+Short (63/80): Offline-Bewegungsalarm für dein abgelegtes Handy. Ohne Werbung.
 
 Full description (1028/4000):
 
@@ -96,7 +96,7 @@ Release notes (127/500): Erste Version: Bewegungsalarm, Countdown, Empfindlichke
 
 Title (21/30): Tabletop Motion Alarm
 
-Short (50/80): Ativa um alarme se o telemóvel pousado for movido.
+Short (60/80): Alarme offline se moverem o telemóvel pousado. Sem anúncios.
 
 Full description (1023/4000):
 
