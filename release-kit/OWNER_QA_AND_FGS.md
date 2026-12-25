@@ -43,6 +43,12 @@ Type: **specialUse** (`FOREGROUND_SERVICE_SPECIAL_USE`). [Requisiti dichiarazion
 - **Optional screen lock:** A separate explicit Device Admin opt-in allows Android force-lock after a new successful visible arming session with permitted notification. It is not required for motion monitoring and can be revoked; it does not hide the notification or provide additional admin policies. The home widget launches the same visible arming flow.
 - **Evidence:** video URL pending. Supply a reviewer-accessible link to the real sequence above only after consent and review. No simulated recording or automatic upload.
 
+## Classificazione dei contenuti (IARC) · da verificare in Console
+
+- Nessuna classificazione attribuita: il titolare compila il questionario reale in Contenuti app, verifica categoria e target di età separatamente, conserva ricevuta e revisione.
+- Inventario di supporto: allarme locale attivato dall’utente con PIN e avvisi audio, vibrazione e flash; eventuale blocco schermo consensuale. Vedere [matrice dati e permessi](DATA_SAFETY_SOURCE_MATRIX.md) e protocollo fisico sopra; non inferire risposte IARC o idoneità minori dai soli permessi.
+- [Procedura ufficiale Play](https://support.google.com/googleplay/android-developer/answer/9859655?hl=it). Nessun questionario inviato o rating previsto.
+
 ## Decisioni accorpate del titolare
 
 Confermare identità, supporto e policy pubblica; prezzo a pagamento e mercati; lingua UI rispetto alla scheda; diritti asset; accesso revisore (nessun account, PIN creato in locale); pubblico, IARC, Data Safety, FGS e video. Verificare chiavi Play, requisiti di test e successivo candidato Play separatamente. [Note di versione](PLAY_LISTING_DRAFT.md). Nessuna dichiarazione inviata.
