@@ -2,6 +2,17 @@
 
 **NOT_VERIFIED lato Store.** Confronto tra sorgente `aa176c981ad3d5706d6f06a3799c52c4342418b4` e [APK/AAB INTERNAL code 5](ANDROID_RELEASE_GAPS.md); non è un'analisi di traffico né il modulo approvato. Percorsi Kotlin da `app/src/main/java/com/riccardopinato/tabletopalarm/`.
 
+## Differenza verificata sul candidato INTERNAL code 7 · 25/12/2026
+
+Source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, run [51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834), APK/AAB [impronte esatte](ANDROID_RELEASE_GAPS.md). Manifest APK decodificato conferma package, versione 1.0.0 (7), minSdk 26, targetSdk 37, assenza INTERNET e riferimenti `fullBackupContent` / `dataExtractionRules`; permessi sensore/torcia/FGS già inventariati. La differenza sorgente dal code 6 non cambia manifest, XML di backup o dipendenze; Gradle cambia soltanto versionCode, le modifiche a servizio/status sono localizzazioni. Nel bundle code 7:
+
+- `BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb`: 12.302 byte, SHA-256 `e9628dafefba0ceba511c8c61ee6e13912ea0ff7fa17193b8bda82c43639d04a`, byte-identico al precedente inventario 134 coordinate Maven (non 134 SDK attivi). Nessun SDK ads/analytics/Billing identificato nell'inventario già decodificato.
+- `base/res/xml/backup_rules.xml`: SHA-256 `0c80458b890dfbff4fa49ba31a20e9237208e9232bae2f7692881aab73fc3193`; compilato protobuf, verificato include solo `datastore/settings.preferences_pb` (file); esclude `datastore/security.preferences_pb`, `events.json` (file) e `auto_lock_consent.xml` (sharedpref).
+- `base/res/xml/data_extraction_rules.xml`: SHA-256 `4ab24da426782b1fa53dfa6054b95ef67f782c2f1aa7e75f8d790caa5c88225a`; decodificato protobuf, entrambe le sezioni cloud-backup e device-transfer applicano le medesime selezioni; `disableIfNoEncryptionCapabilities=false`. Non promettere cifratura o riuscita del backup.
+
+Questi riscontri chiudono solo la verifica statica delle dichiarazioni tecniche sul code 7. Non provano traffico, ripristino OEM, firma Play, successo del consenso o esito di Data Safety. Il resto della matrice legacy è preservato; dove la verifica del bundle code 6 era richiesta, l'evidenza sopra è riferita al code 7, non retroattiva.
+
+
 | Dati e finalità | Conservazione e controllo | Traccia |
 |---|---|---|
 | Accelerazione, rotazione se disponibile, soglie di movimento | Elaborazione sul telefono. Non solo RAM: valori di calibrazione e dettagli sintetici dell'evento possono essere persistiti. | sensor/MotionDetector.kt, service/AlarmForegroundService.kt |
