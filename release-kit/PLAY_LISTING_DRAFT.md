@@ -1,68 +1,117 @@
 # Tabletop Motion Alarm — Store listing candidates
-Source `76fa2a1daf3dfe9524d9bf9cf67ddea226dafe4d`, app 1.0.0 (6) source-only; signed candidate and physical acceptance pending. App UI is not claimed to support six languages: translations below are storefront copy, not UI translations. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 reference, EUR 3.99 optional promo, not activated.
+
+Source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, app 1.0.0 (7); signed INTERNAL artifact [run 51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834) verified. Physical acceptance, Google Play release, screenshots and review remain pending. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 confirmed by owner, not activated in Play. Translations are storefront copy. No claim of full runtime parity in six languages.
 
 ## it-IT
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Imposta un allarme quando il telefono appoggiato viene spostato.
+Short (64/80): Imposta un allarme quando il telefono appoggiato viene spostato.
 
-Appoggia il telefono su una superficie stabile e attiva la protezione nell’app. Se il dispositivo rileva un movimento significativo, può segnalartelo con suono, vibrazione e flash LED, secondo le impostazioni e le capacità del telefono. Puoi disattivare la protezione dall’app. Acquisto unico, senza pubblicità, abbonamenti o account dell’app. L'interfaccia è principalmente in italiano.
+Full description (1007/4000):
 
-Release notes: Prima versione: scegli il conto alla rovescia, regola la sensibilità e consulta lo storico locale dei movimenti.
+Appoggia il telefono su una superficie stabile e attiva l’allarme nell’app. Scegli il conto alla rovescia e la sensibilità. Se il dispositivo rileva un movimento significativo, può avvisarti con suono, vibrazione e flash LED, secondo le impostazioni e le capacità del telefono.
+
+Avvia il conto alla rovescia anche dal widget della schermata Home, attraverso le normali verifiche dell’app. Se lo desideri, puoi abilitare il blocco dello schermo dopo l’attivazione dell’allarme, dove supportato e solo con il consenso e l’autorizzazione Android di amministratore del dispositivo.
+
+Disattiva l’allarme con il PIN dell’app o con la biometria facoltativa, se disponibile e abilitata. Consulta lo storico degli eventi conservato sul telefono. La fotocamera serve alla torcia, non all’acquisizione di immagini o video.
+
+Acquisto unico, senza pubblicità, abbonamenti o account dell’app. L’allarme dipende da sensori, permessi, impostazioni Android e restrizioni del produttore: non garantisce di prevenire un furto.
+
+Release notes (115/500): Prima versione: allarme di movimento, timer, sensibilità, PIN, storico locale, widget e blocco schermo facoltativo.
 
 ## en-US
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Arm a motion alarm that reacts when your resting phone is moved.
+Short (64/80): Arm a motion alarm that reacts when your resting phone is moved.
 
-Place your phone on a stable surface and arm protection in the app. If significant movement is detected, the phone can alert you with sound, vibration and its LED flash, depending on your settings and device. Disarm in the app. One purchase, no ads, subscriptions or app account. The interface is mainly in Italian.
+Full description (896/4000):
 
-Release notes: First release: set a countdown, adjust motion sensitivity and view event history on your phone.
+Place your phone on a stable surface and activate the alarm in the app. Choose the countdown and sensitivity. If significant movement is detected, the phone can alert you with sound, vibration and its LED flash, depending on your settings and device.
+
+Start the countdown from the Home screen widget as well, through the app’s normal checks. If you choose, screen lock can be enabled after alarm activation where supported, only with your consent and Android device administrator permission.
+
+Deactivate the alarm with your app PIN or optional biometrics, if available and enabled. View event history stored on your phone. Camera permission is used for the torch, not for taking pictures or recording video.
+
+One purchase, no ads, subscriptions or app account. Alarm behavior depends on sensors, permissions, Android settings and manufacturer restrictions; it does not guarantee theft prevention.
+
+Release notes (111/500): First release: motion alarm, countdown, sensitivity, PIN, local event history, widget and optional screen lock.
 
 ## es-ES
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Activa una alarma si alguien mueve el teléfono mientras está apoyado.
+Short (69/80): Activa una alarma si alguien mueve el teléfono mientras está apoyado.
 
-Apoya el teléfono sobre una superficie estable y activa la protección en la aplicación. Si detecta un movimiento significativo, puede avisarte con sonido, vibración y el flash LED según tus ajustes y tu dispositivo. Desactiva la protección desde la aplicación. Pago único, sin anuncios, suscripciones ni cuenta de la aplicación. La interfaz está principalmente en italiano.
+Full description (1052/4000):
 
-Release notes: Primera versión: configura la cuenta atrás, ajusta la sensibilidad al movimiento y consulta el historial local de eventos.
+Apoya el teléfono sobre una superficie estable y activa la alarma en la aplicación. Elige la cuenta atrás y la sensibilidad. Si detecta un movimiento significativo, puede avisarte con sonido, vibración y el flash LED, según tus ajustes y tu dispositivo.
+
+También puedes iniciar la cuenta atrás desde el widget de la pantalla de inicio, con las comprobaciones habituales de la aplicación. Si lo deseas, puedes activar el bloqueo de pantalla después de la activación de la alarma en los dispositivos compatibles, solo con tu consentimiento y el permiso de administrador del dispositivo de Android.
+
+Desactiva la alarma con el PIN de la aplicación o la biometría opcional, si está disponible y habilitada. Consulta el historial de eventos guardado en el teléfono. El permiso de cámara sirve para la linterna, no para tomar fotos ni grabar vídeo.
+
+Pago único, sin anuncios, suscripciones ni cuenta de la aplicación. El funcionamiento depende de los sensores, permisos, ajustes de Android y restricciones del fabricante; no garantiza la prevención de robos.
+
+Release notes (127/500): Primera versión: alarma de movimiento, cuenta atrás, sensibilidad, PIN, historial local, widget y bloqueo de pantalla opcional.
 
 ## fr-FR
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Activez une alarme si votre téléphone posé est déplacé.
+Short (55/80): Activez une alarme si votre téléphone posé est déplacé.
 
-Posez le téléphone sur une surface stable et activez la protection dans l’application. En cas de mouvement notable, le téléphone peut vous avertir par un son, des vibrations ou le flash LED, selon vos réglages et votre appareil. Désactivez la protection dans l’application. Achat unique, sans publicité, abonnement ni compte dans l’application. L’interface est principalement en italien.
+Full description (1167/4000):
 
-Release notes: Première version : réglez le compte à rebours et la sensibilité aux mouvements, puis consultez l’historique sur votre téléphone.
+Posez le téléphone sur une surface stable et activez l’alarme dans l’application. Choisissez le compte à rebours et la sensibilité. En cas de mouvement notable, le téléphone peut vous avertir par un son, des vibrations ou le flash LED, selon vos réglages et votre appareil.
+
+Vous pouvez également lancer le compte à rebours depuis le widget de l’écran d’accueil, avec les vérifications habituelles de l’application. Si vous le souhaitez, vous pouvez activer le verrouillage de l’écran après l’activation de l’alarme sur les appareils compatibles, uniquement avec votre consentement et l’autorisation d’administrateur de l’appareil Android.
+
+Désactivez l’alarme avec le code PIN de l’application ou la biométrie facultative, si elle est disponible et activée. Consultez l’historique des événements enregistré sur le téléphone. L’autorisation de l’appareil photo sert à la lampe torche, pas à prendre des photos ni à enregistrer des vidéos.
+
+Achat unique, sans publicité, abonnement ni compte dans l’application. Le fonctionnement dépend des capteurs, des autorisations, des réglages Android et des restrictions du fabricant ; il ne garantit pas la prévention d’un vol.
+
+Release notes (141/500): Première version : alarme de mouvement, compte à rebours, sensibilité, code PIN, historique local, widget et verrouillage d’écran facultatif.
 
 ## de-DE
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Aktiviere einen Bewegungsalarm für dein abgelegtes Handy.
+Short (57/80): Aktiviere einen Bewegungsalarm für dein abgelegtes Handy.
 
-Lege dein Handy auf eine stabile Fläche und aktiviere den Schutz in der App. Bei einer deutlichen Bewegung kann dich das Gerät je nach Einstellungen und Ausstattung per Ton, Vibration oder LED-Blitz warnen. Den Schutz schaltest du in der App aus. Einmaliger Kauf, keine Werbung, kein Abo und kein App-Konto. Die Benutzeroberfläche ist überwiegend auf Italienisch.
+Full description (1028/4000):
 
-Release notes: Erste Version: Stelle den Countdown und die Bewegungsempfindlichkeit ein und sieh dir den Ereignisverlauf auf deinem Gerät an.
+Lege dein Handy auf eine stabile Fläche und aktiviere den Alarm in der App. Wähle den Countdown und die Bewegungsempfindlichkeit. Bei einer deutlichen Bewegung kann dich das Gerät je nach Einstellungen und Ausstattung per Ton, Vibration oder LED-Blitz warnen.
+
+Starte den Countdown auch über das Startbildschirm-Widget, mit den üblichen Prüfungen der App. Wenn du möchtest, kannst du nach der Aktivierung des Alarms die Bildschirmsperre einschalten, sofern das Gerät dies unterstützt und du ausdrücklich zustimmst sowie die Android-Geräteadministratorberechtigung erteilst.
+
+Deaktiviere den Alarm mit der App-PIN oder optional per Biometrie, sofern verfügbar und aktiviert. Sieh dir den auf dem Handy gespeicherten Ereignisverlauf an. Die Kameraberechtigung dient der Taschenlampe, nicht der Aufnahme von Fotos oder Videos.
+
+Einmaliger Kauf, keine Werbung, kein Abo und kein App-Konto. Die Funktion hängt von Sensoren, Berechtigungen, Android-Einstellungen und Herstellerbeschränkungen ab; sie garantiert keinen Diebstahlschutz.
+
+Release notes (127/500): Erste Version: Bewegungsalarm, Countdown, Empfindlichkeit, PIN, lokaler Ereignisverlauf, Widget und optionale Bildschirmsperre.
 
 ## pt-PT
 
-Title: Tabletop Motion Alarm
+Title (21/30): Tabletop Motion Alarm
 
-Short: Ativa um alarme se o telemóvel pousado for movido.
+Short (50/80): Ativa um alarme se o telemóvel pousado for movido.
 
-Pousa o telemóvel numa superfície estável e ativa a proteção na aplicação. Se detetar um movimento significativo, o dispositivo pode emitir som, vibrar ou usar o flash LED, consoante as definições e o equipamento. Desativa a proteção na aplicação. Compra única, sem publicidade, subscrições ou conta na aplicação. A interface está sobretudo em italiano.
+Full description (1023/4000):
 
-Release notes: Primeira versão: configura a contagem decrescente, ajusta a sensibilidade ao movimento e consulta o histórico de eventos no telemóvel.
+Pousa o telemóvel numa superfície estável e ativa o alarme na aplicação. Escolhe a contagem decrescente e a sensibilidade. Se detetar um movimento significativo, o dispositivo pode emitir som, vibrar ou usar o flash LED, consoante as definições e o equipamento.
+
+Também podes iniciar a contagem decrescente através do widget do ecrã principal, com as verificações habituais da aplicação. Se quiseres, podes ativar o bloqueio do ecrã após a ativação do alarme, em dispositivos compatíveis, apenas com o teu consentimento e a autorização de administrador do dispositivo Android.
+
+Desativa o alarme com o PIN da aplicação ou a biometria opcional, se estiver disponível e ativada. Consulta o histórico de eventos guardado no telemóvel. A autorização da câmara serve para a lanterna, não para tirar fotografias nem gravar vídeos.
+
+Compra única, sem publicidade, subscrições ou conta na aplicação. O funcionamento depende dos sensores, permissões, definições Android e restrições do fabricante; não garante a prevenção de furtos.
+
+Release notes (132/500): Primeira versão: alarme de movimento, contagem decrescente, sensibilidade, PIN, histórico local, widget e bloqueio de ecrã opcional.
 
 ## Internal handoff · not listing copy
 
-UI source: Allarme, Eventi and Profilo use Italian strings. Roadmap step 7 is not complete. Publish a storefront locale only if the language disclosure remains accurate; do not imply six localized app experiences. Do not promise guaranteed theft prevention or operation after force-stop or power-off. [Graphics](store-assets/README.md) require rights confirmation and the [real screenshots](OWNER_QA_AND_FGS.md).
+Code 7 includes #28 language resources and automatic checks (including events and alarm status in IT/EN/DE/ES/FR/PT), but exact-device language parity remains to be verified. No guarantee of theft prevention, OEM reliability, operation after force-stop, power-off or damage prevention. Device Admin is optional for screen lock only; verify real user consent and revocation. [Graphics](store-assets/README.md) require rights confirmation and the [real screenshots](OWNER_QA_AND_FGS.md). No private vault URL/path or artifact bytes are disclosed in this public-source document.
 
 Keep the paid model locked in ROADMAP.md. Do not convert to free for testing: the [Play pricing rule](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) prevents changing a previously free app back to paid under the same package. [Play internal testers](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) can access a paid app without an upfront purchase; closed/open testers normally pay. The current GitHub INTERNAL artifact is **not** a Play internal test. Before invites verify account-specific production access, tester requirements and cost with the owner. No invitations, purchases, price changes or submissions.
