@@ -1,3 +1,4 @@
 <resources>
     <string name="event_history_clear_failed">Der Ereignisverlauf konnte nicht gelöscht werden. Bitte erneut versuchen.</string>
+    <string name="event_history_unavailable">Der Ereignisverlauf kann nicht gelesen werden. Vorhandene Daten werden nicht überschrieben; starte die App neu, um es erneut zu versuchen.</string>
 </resources>
