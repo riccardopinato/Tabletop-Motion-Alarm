@@ -15,7 +15,7 @@ APPS = {"rotate", "tabletop", "framelab"}
 PLAY_APP = "tabletop"
 PLAY_AAB = "Tabletop-Motion-Alarm-play-upload.aab"
 UNSIGNED_AAB = "Tabletop-Motion-Alarm-play-unsigned.aab"
-LANES = {"qa", "play-upload", "play-unsigned"}
+LANES = {"qa", "play-upload", "play-unsigned", "internal-unsigned"}
 PLAY_PACKAGE = "com.riccardopinato.tabletopalarm"
 PLAY_FIELDS = {"source_sha", "signing_lane", "upload_cert_sha256", "store_uploaded",
                "version_code", "application_id", "workflow", "run_id", "run_attempt"}
@@ -112,13 +112,13 @@ class Custody:
         require(digest(file)==(size,hexdigest),"Local asset hash/size mismatch")
         file.seek(0)
         identity = None
-        if lane in {"play-upload", "play-unsigned"}:
+        if lane in {"play-upload", "play-unsigned", "internal-unsigned"}:
             if canary:
                 require(re.fullmatch(rb"App Factory synthetic private custody canary:[0-9a-f]{64}\n", file.read(160)) is not None
                         and not file.read(1), "Commercial canary must be synthetic")
             else:
                 # Validate the strict capsule even for a direct helper caller.
-                identity = verify_commercial_zip(file, sha, run, attempt, workflow, lane=lane)
+                identity = verify_internal_unsigned_zip(file, sha, run, attempt, workflow) if lane == "internal-unsigned" else verify_commercial_zip(file, sha, run, attempt, workflow, lane=lane)
             file.seek(0)
         tag=f"{lane}-{app}-{sha}-{run}-{attempt}"
         self.private()
@@ -134,7 +134,11 @@ class Custody:
         self.private()
         path=ROOT+"/releases/"+str(rid)
         require(self.req("GET",path,auth=False)[0]==404,"Anonymous release access not denied")
-        require(self.api(path).get("draft") is True,"Release is no longer draft")
+        release_before = self.api(path)
+        require(release_before.get("draft") is True,"Release is no longer draft")
+        if lane == "internal-unsigned":
+            require(release_before.get("id")==rid and release_before.get("tag_name")==tag and release_before.get("assets")==[],
+                    "Internal unsigned draft not uniquely identified or not empty")
         s,_,a=self.req("POST",path+"/assets?"+urlencode({"name":name}),host=UPLOAD,body=file,
                        ctype="application/octet-stream",size=size)
         require(s==201 and isinstance(a,dict) and a.get("name")==name and a.get("size")==size and a.get("state")=="uploaded",
@@ -145,10 +149,14 @@ class Custody:
         asset=ROOT+"/releases/assets/"+str(aid)
         require(self.req("GET",asset,auth=False)[0]==404,"Anonymous asset metadata not denied")
         require(self.req("GET",asset,auth=False,binary=True)[0]==404,"Anonymous asset bytes not denied")
+        if lane == "internal-unsigned":
+            self.assert_internal_asset(path, asset, rid, aid, tag, name, size)
         require(self.download(asset)==(size,hexdigest),"Remote asset readback size/hash mismatch")
         self.private()
         final=self.api(path)
         require(final.get("draft") is True and final.get("tag_name")==tag,"Release changed during transfer")
+        if lane == "internal-unsigned":
+            self.assert_internal_asset(path, asset, rid, aid, tag, name, size)
         require(self.req("GET",path,auth=False)[0]==404 and self.req("GET",asset,auth=False,binary=True)[0]==404,
                 "Anonymous access check failed after readback")
         # No publish, PATCH, DELETE, overwrite or retry. Owner with write ACL can use draft release.
@@ -162,7 +170,21 @@ class Custody:
                 result["build_identity"] = identity
         return result
 
-    def fetch_unsigned(self, app, sha, run, attempt, release_id, asset_id, expected_hash, sink, workflow):
+    def assert_internal_asset(self, path, asset, rid, aid, tag, name, size):
+        release = self.api(path)
+        require(isinstance(release,dict) and release.get("id")==rid and release.get("draft") is True and
+                release.get("tag_name")==tag, "Internal unsigned release identity mismatch")
+        members=release.get("assets")
+        require(isinstance(members,list) and len(members)==1 and isinstance(members[0],dict),
+                "Internal unsigned asset not uniquely bound to release")
+        row=self.api(asset)
+        for item in (members[0],row):
+            require(isinstance(item,dict) and item.get("id")==aid and item.get("name")==name and
+                    item.get("state")=="uploaded" and type(item.get("size")) is int and item["size"]==size,
+                    "Internal unsigned asset metadata mismatch")
+
+    def fetch_unsigned(self, app, sha, run, attempt, release_id, asset_id, expected_hash, sink, workflow, *, lane="play-unsigned"):
+        require(lane in {"play-unsigned","internal-unsigned"}, "Invalid unsigned lane")
         """Read only from the pinned private draft. Caller must supply a new local temporary file."""
         require(app == PLAY_APP and HEX40.fullmatch(sha) is not None and
                 re.fullmatch(r"[1-9][0-9]*", run) is not None and
@@ -171,10 +193,10 @@ class Custody:
         require(type(release_id) is int and release_id > 0 and
                 type(asset_id) is int and asset_id > 0, "Invalid pinned custody IDs")
         require(sink.tell() == 0 and sink.read(1) == b"", "Unsigned output must be empty")
-        tag = f"play-unsigned-{app}-{sha}-{run}-{attempt}"
+        tag = f"{lane}-{app}-{sha}-{run}-{attempt}"
         path = ROOT+"/releases/"+str(release_id)
         asset = ROOT+"/releases/assets/"+str(asset_id)
-        expected_name = app+"-play-unsigned.zip"
+        expected_name = app+"-"+lane+".zip"
         def metadata():
             self.private()
             require(self.req("GET",path,auth=False)[0]==404 and
@@ -201,11 +223,11 @@ class Custody:
         sink.seek(0)
         require(digest(sink)==(size,expected_hash), "Local unsigned hash/size mismatch")
         sink.seek(0)
-        identity=verify_commercial_zip(sink,sha,run,attempt,workflow,lane="play-unsigned")
+        identity=verify_internal_unsigned_zip(sink,sha,run,attempt,workflow) if lane=="internal-unsigned" else verify_commercial_zip(sink,sha,run,attempt,workflow,lane="play-unsigned")
         require(metadata()==size,"Unsigned custody changed during fetch")
         sink.seek(0)
         return {"release_id":release_id,"asset_id":asset_id,"sha256":expected_hash,
-                "bytes":size,"source_sha":sha,"private_draft":True,"lane":"play-unsigned",
+                "bytes":size,"source_sha":sha,"private_draft":True,"lane":lane,
                 "store_uploaded":False,"build_identity":identity}
 
 def verify_bundle_zip(file, sha):
@@ -281,6 +303,46 @@ def verify_commercial_zip(file, sha, run, attempt, workflow, *, lane):
                 "Invalid PLAY_UPLOAD version code")
     return receipt
 
+def verify_internal_unsigned_zip(file, sha, run, attempt, workflow):
+    # Custody validates strict byte identity and metadata, not signatures. The
+    # authorized workflow must build/verify unsigned binaries before transport.
+    require(HEX40.fullmatch(sha) is not None, "Invalid source SHA")
+    require(isinstance(workflow,str) and 0<len(workflow)<=128 and workflow.isprintable(),
+            "Invalid workflow identity")
+    fields=PLAY_FIELDS-{"upload_cert_sha256"}
+    binaries={"unsigned.apk","unsigned.aab"}
+    expected=binaries|{"SHA256SUMS.txt","BUILD_IDENTITY.txt"}
+    with ZipFile(file) as z:
+        names=z.namelist()
+        require(len(names)==len(expected) and set(names)==expected,"Internal unsigned lane requires exactly APK, AAB and two receipts")
+        require(sum(i.file_size for i in z.infolist())<=MAX and all(not i.is_dir() for i in z.infolist()),"ZIP entry limit exceeded")
+        require(z.getinfo("SHA256SUMS.txt").file_size<=4096 and z.getinfo("BUILD_IDENTITY.txt").file_size<=16384,"Receipt too large")
+        checks={}
+        for line in z.read("SHA256SUMS.txt").decode("utf-8").splitlines():
+            match=re.fullmatch(r"([0-9a-f]{64})  (unsigned\.(?:apk|aab))",line)
+            require(match is not None and match[2] not in checks,"Invalid internal unsigned checksum receipt")
+            checks[match[2]]=match[1]
+        require(set(checks)==binaries,"Incomplete internal unsigned checksum receipt")
+        for name,expected_hash in checks.items():
+            with z.open(name) as binary:
+                size,checksum=digest(binary)
+                require(size>0 and checksum==expected_hash,"Inner binary checksum mismatch")
+        receipt={}
+        for line in z.read("BUILD_IDENTITY.txt").decode("utf-8").splitlines():
+            key,sep,value=line.partition("=")
+            require(sep=="=" and key in fields and key not in receipt and value and value.isprintable(),
+                    "Invalid INTERNAL_UNSIGNED identity receipt")
+            receipt[key]=value
+        require(set(receipt)==fields,"Incomplete INTERNAL_UNSIGNED identity")
+        require(receipt["source_sha"]==sha and receipt["signing_lane"]=="INTERNAL_UNSIGNED" and
+                receipt["store_uploaded"]=="false" and receipt["application_id"]==PLAY_PACKAGE and
+                receipt["workflow"]==workflow and receipt["run_id"]==run and receipt["run_attempt"]==attempt,
+                "INTERNAL_UNSIGNED identity mismatch")
+        code=receipt["version_code"]
+        require(re.fullmatch(r"[1-9][0-9]{0,9}",code) is not None and int(code)<=2100000000,
+                "Invalid INTERNAL_UNSIGNED version code")
+    return receipt
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--app",choices=sorted(APPS))
@@ -291,12 +353,12 @@ def main():
     parser.add_argument("--canary",action="store_true")
     parser.add_argument("--release-id",type=int)
     parser.add_argument("--asset-id",type=int)
-    parser.add_argument("--output",type=Path)
+    parser.add_argument("--output","--download-to",dest="output",type=Path)
     args=parser.parse_args()
     require(args.canary or args.lane == "qa" or args.app == PLAY_APP, "Commercial lanes only support Tabletop")
     fetch = args.output is not None or args.release_id is not None or args.asset_id is not None
     if fetch:
-        require(args.lane == "play-unsigned" and args.app == PLAY_APP and not args.canary and
+        require(args.lane in {"play-unsigned","internal-unsigned"} and args.app == PLAY_APP and not args.canary and
                 args.zip is None and args.output is not None and args.release_id is not None and
                 args.asset_id is not None and args.sha256 is not None,"Invalid unsigned fetch arguments")
         require(not args.output.exists() and not args.output.is_symlink(),"Unsigned output already exists")
@@ -306,7 +368,7 @@ def main():
         # Same-directory temporary file, create final path exclusively after verification.
         with tempfile.NamedTemporaryFile(mode="w+b",dir=args.output.parent,prefix=".unsigned-",delete=True) as f:
             result=client.fetch_unsigned(args.app,args.source_sha,run,attempt,args.release_id,args.asset_id,args.sha256,f,
-                                         os.environ.get("GITHUB_WORKFLOW"))
+                                         os.environ.get("GITHUB_WORKFLOW"),lane=args.lane)
             os.link(f.name,args.output)
     elif args.canary:
         require(not args.app and not args.zip and not args.sha256,"Canary cannot carry real files")
