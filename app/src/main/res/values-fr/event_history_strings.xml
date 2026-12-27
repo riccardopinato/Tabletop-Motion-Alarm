@@ -1,3 +1,4 @@
 <resources>
     <string name="event_history_clear_failed">Impossible d’effacer l’historique des événements. Réessayez.</string>
+    <string name="event_history_unavailable">Impossible de lire l’historique des événements. Les données existantes ne seront pas écrasées ; redémarrez l’application pour réessayer.</string>
 </resources>

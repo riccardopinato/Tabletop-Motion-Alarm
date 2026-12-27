@@ -1,3 +1,4 @@
 <resources>
     <string name="event_history_clear_failed">Impossibile cancellare lo storico degli eventi. Riprova.</string>
+    <string name="event_history_unavailable">Impossibile leggere lo storico degli eventi. I dati esistenti non verranno sovrascritti; riavvia l’app per riprovare.</string>
 </resources>

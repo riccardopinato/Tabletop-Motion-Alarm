@@ -96,7 +96,13 @@ fun EventsScreen(
             )
         }
 
-        if (events.isEmpty()) {
+        if (eventRepository.historyUnavailable) {
+            Text(
+                text = stringResource(R.string.event_history_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        } else if (events.isEmpty()) {
             UtilityPanel {
                 Column(
                     modifier = Modifier.padding(18.dp),

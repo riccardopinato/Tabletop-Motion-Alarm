@@ -1,3 +1,4 @@
 <resources>
     <string name="event_history_clear_failed">No se pudo borrar el historial de eventos. Vuelve a intentarlo.</string>
+    <string name="event_history_unavailable">No se puede leer el historial de eventos. Los datos existentes no se sobrescribirán; reinicia la aplicación para volver a intentarlo.</string>
 </resources>

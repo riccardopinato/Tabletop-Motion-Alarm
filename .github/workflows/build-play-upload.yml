@@ -1,0 +1,518 @@
+name: Build Play upload AAB (manual, private custody only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_source_sha:
+        description: Exact reviewed current main commit
+        required: true
+        type: string
+      previous_max_version_code:
+        description: Owner-confirmed maximum previously installed, distributed, uploaded or reserved (at least 7)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tabletop-play-upload-aab
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'riccardopinato/Tabletop-Motion-Alarm' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected &&
+      github.sha == github.workflow_sha &&
+      github.actor == 'riccardopinato' &&
+      github.triggering_actor == 'riccardopinato' &&
+      vars.TABLETOP_PLAY_SIGNING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop before any commercial action until qualification is separately approved
+        shell: bash
+        run: |
+          echo "::error::COMMERCIAL_CUSTODY_QUALIFICATION_HOLD: source preparation only; requires reviewed release of this hard stop after owner-authorized qualification"
+          exit 1
+
+      - name: Checkout trusted exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check reviewed main, version floor and Development checks
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_source_sha }}
+          PREVIOUS_MAX: ${{ inputs.previous_max_version_code }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
+          CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          printf 'PLAY_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
+            | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+  build-unsigned:
+    needs: preflight
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'riccardopinato/Tabletop-Motion-Alarm' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected &&
+      github.sha == github.workflow_sha &&
+      github.actor == 'riccardopinato' &&
+      github.triggering_actor == 'riccardopinato' &&
+      vars.TABLETOP_PLAY_SIGNING_ENABLED == 'true'
+    environment: private-delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      release_id: ${{ steps.transfer.outputs.release_id }}
+      asset_id: ${{ steps.transfer.outputs.asset_id }}
+      archive_sha256: ${{ steps.transfer.outputs.archive_sha256 }}
+      build_toolchain_sha256: ${{ steps.toolchain.outputs.sha256 }}
+    steps:
+      - name: Checkout trusted exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check reviewed main, version floor and Development checks
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_source_sha }}
+          PREVIOUS_MAX: ${{ inputs.previous_max_version_code }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
+          CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          printf 'PLAY_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
+            | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          gradle-version: '9.3.1'
+          cache-disabled: true
+
+      - name: Verify custody and source contract without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts -p 'test_private_release_custody.py'
+          git diff --exit-code
+          git diff --cached --exit-code
+
+      - name: Record actual unsigned build toolchain fingerprint
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Actual runner tool versions/inventory, plus the exact Gradle build configuration.
+          # The manifest is emitted in this public-source job log, without secrets or runner paths.
+          export LC_ALL=C
+          TOOLCHAIN="$RUNNER_TEMP/tabletop-play-toolchain.txt"
+          SDK_NAME="$(python3 scripts/inspect_android_sdk.py --verify)"
+          [[ "$SDK_NAME" == android-37.0 || "$SDK_NAME" == android-37 ]]
+          SDK_PLATFORM="$ANDROID_HOME/platforms/$SDK_NAME"
+          {
+            echo "java_version:"
+            java -version 2>&1
+            echo "gradle_version:"
+            gradle --version | grep -E '^(Gradle [0-9]|Kotlin:|Groovy:|Ant:|Launcher JVM:|OS:)'
+            echo "compile_sdk_api37:"
+            printf 'platform=%s\n' "$(basename "$SDK_PLATFORM")"
+            printf 'source.properties=%s\n' "$(sha256sum "$SDK_PLATFORM/source.properties" | cut -d' ' -f1)"
+            printf 'android.jar=%s\n' "$(sha256sum "$SDK_PLATFORM/android.jar" | cut -d' ' -f1)"
+            printf 'package.xml=%s\n' "$(sha256sum "$SDK_PLATFORM/package.xml" | cut -d' ' -f1)"
+            echo "installed_build_tools:"
+            find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name source.properties -type f -print0 |
+              sort -z | while IFS= read -r -d '' properties; do
+                printf '%s %s\n' "$(basename "$(dirname "$properties")")" "$(sha256sum "$properties" | cut -d' ' -f1)"
+              done
+            echo "gradle_configuration:"
+            sha256sum build.gradle.kts app/build.gradle.kts settings.gradle.kts
+          } > "$TOOLCHAIN"
+          cat "$TOOLCHAIN"
+          printf 'sha256=%s\n' "$(sha256sum "$TOOLCHAIN" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build exact unsigned R8 release without signing material
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN TABLETOP_PLAY_KEYSTORE_BASE64 TABLETOP_PLAY_KEYSTORE_PASSWORD TABLETOP_PLAY_KEY_ALIAS TABLETOP_PLAY_KEY_PASSWORD; do
+            [[ -z "${!name:-}" ]]
+          done
+          gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease --no-daemon --no-build-cache --stacktrace
+          mapfile -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f)
+          mapfile -t aabs < <(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -type f)
+          [[ "${#apks[@]}" == 1 && "${#aabs[@]}" == 1 ]]
+          OUT="$RUNNER_TEMP/tabletop-play-unsigned"
+          mkdir -p "$OUT"
+          cp "${apks[0]}" "$OUT/unsigned.apk"
+          cp "${aabs[0]}" "$OUT/unsigned.aab"
+          python3 scripts/verify_native_alignment.py "$OUT/unsigned.apk" "$OUT/unsigned.aab"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$APKSIGNER"
+          if "$APKSIGNER" verify "$OUT/unsigned.apk" >/dev/null 2>&1; then
+            echo "::error::Unexpected signed APK"
+            exit 1
+          fi
+          python3 - "$OUT" <<'PY'
+          import sys, re, zipfile
+          from pathlib import Path
+          for name in ("unsigned.apk", "unsigned.aab"):
+              path = Path(sys.argv[1]) / name
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None
+                  assert len(z.namelist()) == len(set(z.namelist()))
+                  assert not any(re.fullmatch(r"META-INF/(?:[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)", n, re.I) for n in z.namelist())
+                  if name.endswith(".apk"):
+                      with path.open("rb") as f:
+                          assert z.start_dir >= 16
+                          f.seek(z.start_dir-16)
+                          assert f.read(16) != b"APK Sig Block 42"
+          PY
+          (
+            cd "$OUT"
+            sha256sum unsigned.apk unsigned.aab > SHA256SUMS.txt
+          )
+
+
+
+      - name: Qualify private unsigned transfer using synthetic bytes only
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane play-unsigned --canary --source-sha "$GITHUB_SHA" | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["lane"]=="play-unsigned" and r["canary"] is True and r["private_draft"] is True; print("Private unsigned canary verified")'
+
+      - name: Package verified unsigned AAB for private inter-job transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/tabletop-play-unsigned"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
+          STAGE="$RUNNER_TEMP/tabletop-play-unsigned-packed"
+          mkdir "$STAGE"
+          cp "$OUT/unsigned.aab" "$STAGE/Tabletop-Motion-Alarm-play-unsigned.aab"
+          (
+            cd "$STAGE"
+            sha256sum Tabletop-Motion-Alarm-play-unsigned.aab > SHA256SUMS.txt
+            printf 'source_sha=%s\nsigning_lane=PLAY_UNSIGNED\napplication_id=com.riccardopinato.tabletopalarm\nversion_code=%s\nstore_uploaded=false\nworkflow=%s\nrun_id=%s\nrun_attempt=%s\n' "$GITHUB_SHA" "$PLAY_VERSION_CODE" "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD_IDENTITY.txt
+            zip -q "$RUNNER_TEMP/Tabletop-Play-Unsigned.zip" Tabletop-Motion-Alarm-play-unsigned.aab SHA256SUMS.txt BUILD_IDENTITY.txt
+          )
+
+      - name: Deliver unsigned AAB only to private inter-job custody
+        id: transfer
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          VERIFIED_ZIP="$RUNNER_TEMP/Tabletop-Play-Unsigned.zip"
+          DIGEST="$(sha256sum "$VERIFIED_ZIP" | cut -d' ' -f1)"
+          export DIGEST
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane play-unsigned --app tabletop --source-sha "$GITHUB_SHA" --zip "$VERIFIED_ZIP" --sha256 "$DIGEST" \
+            | python3 -c 'import json, os, sys; r=json.load(sys.stdin); assert r["lane"]=="play-unsigned" and r["canary"] is False and r["private_draft"] is True and r["sha256"]==os.environ["DIGEST"] and r["source_sha"]==os.environ["GITHUB_SHA"]; assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("release_id="+str(r["release_id"])); print("asset_id="+str(r["asset_id"])); print("archive_sha256="+r["sha256"])' >> "$GITHUB_OUTPUT"
+
+      - name: Remove temporary unsigned build outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tabletop-play-unsigned" "$RUNNER_TEMP/tabletop-play-unsigned-packed"
+          rm -f -- "$RUNNER_TEMP/Tabletop-Play-Unsigned.zip" "$RUNNER_TEMP/tabletop-play-toolchain.txt"
+
+  sign-deliver:
+    needs: build-unsigned
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'riccardopinato/Tabletop-Motion-Alarm' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected &&
+      github.sha == github.workflow_sha &&
+      github.actor == 'riccardopinato' &&
+      github.triggering_actor == 'riccardopinato' &&
+      vars.TABLETOP_PLAY_SIGNING_ENABLED == 'true'
+    environment: tabletop-play-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout trusted exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check reviewed main, version floor and Development checks
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_source_sha }}
+          PREVIOUS_MAX: ${{ inputs.previous_max_version_code }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
+          CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          printf 'PLAY_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
+            | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '17'
+
+
+      - name: Recover exact verified unsigned AAB on fresh signer runner
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+          RELEASE_ID: ${{ needs.build-unsigned.outputs.release_id }}
+          ASSET_ID: ${{ needs.build-unsigned.outputs.asset_id }}
+          ARCHIVE_SHA256: ${{ needs.build-unsigned.outputs.archive_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ && "$ASSET_ID" =~ ^[1-9][0-9]*$ && "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane play-unsigned --app tabletop --source-sha "$GITHUB_SHA" --sha256 "$ARCHIVE_SHA256" --release-id "$RELEASE_ID" --asset-id "$ASSET_ID" --output "$RUNNER_TEMP/Tabletop-Play-Unsigned.zip" >/dev/null
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$RUNNER_TEMP/Tabletop-Play-Unsigned.zip" | sha256sum --check
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import hashlib, os, re, sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          out = root / "tabletop-play-unsigned"
+          out.mkdir()
+          name = "Tabletop-Motion-Alarm-play-unsigned.aab"
+          with zipfile.ZipFile(root / "Tabletop-Play-Unsigned.zip") as z:
+              assert sorted(z.namelist()) == sorted([name, "SHA256SUMS.txt", "BUILD_IDENTITY.txt"])
+              assert z.testzip() is None
+              aab = z.read(name)
+              expected = hashlib.sha256(aab).hexdigest()
+              assert z.read("SHA256SUMS.txt").decode() == expected + "  " + name + "\n"
+              receipt = dict(line.split("=", 1) for line in z.read("BUILD_IDENTITY.txt").decode().splitlines())
+              assert receipt["version_code"] == os.environ["PLAY_VERSION_CODE"] and receipt["source_sha"] == os.environ["GITHUB_SHA"]
+              with zipfile.ZipFile(__import__("io").BytesIO(aab)) as bundle:
+                  names = bundle.namelist()
+                  assert bundle.testzip() is None and len(names) == len(set(names))
+                  assert not any(re.fullmatch(r"META-INF/(?:[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)", n, re.I) for n in names)
+              (out / "unsigned.aab").write_bytes(aab)
+              (out / "SHA256SUMS.txt").write_text(expected + "  unsigned.aab\n")
+          PY
+      - name: Verify configured distinct upload certificate and source
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$EXPECTED_CERT" =~ ^[0-9A-F]{64}$ ]]
+          [[ "$EXPECTED_CERT" != "0ECAF920E114037CDC090E30950A130439A3F2E4FFE66F486EE41739F2BBA654" ]]
+
+      - name: Qualify private commercial custody using synthetic bytes only
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane play-upload --canary --source-sha "$GITHUB_SHA" | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["lane"]=="play-upload" and r["canary"] is True and r["private_draft"] is True; print("Private commercial canary verified")'
+
+      - name: Sign only the already verified unsigned AAB with dedicated upload identity
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+          TABLETOP_PLAY_KEYSTORE_BASE64: ${{ secrets.TABLETOP_PLAY_KEYSTORE_BASE64 }}
+          TABLETOP_PLAY_KEYSTORE_PASSWORD: ${{ secrets.TABLETOP_PLAY_KEYSTORE_PASSWORD }}
+          TABLETOP_PLAY_KEY_ALIAS: ${{ secrets.TABLETOP_PLAY_KEY_ALIAS }}
+          TABLETOP_PLAY_KEY_PASSWORD: ${{ secrets.TABLETOP_PLAY_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$EXPECTED_CERT" =~ ^[0-9A-F]{64}$ && "$EXPECTED_CERT" != "0ECAF920E114037CDC090E30950A130439A3F2E4FFE66F486EE41739F2BBA654" ]]
+          for name in TABLETOP_PLAY_KEYSTORE_BASE64 TABLETOP_PLAY_KEYSTORE_PASSWORD TABLETOP_PLAY_KEY_ALIAS TABLETOP_PLAY_KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || { echo "::error::Existing Play upload secret unavailable: $name"; exit 1; }
+          done
+          OUT="$RUNNER_TEMP/tabletop-play-unsigned"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
+          umask 077
+          KEY="$(mktemp "$RUNNER_TEMP/tabletop-play-key-XXXXXX")"
+          trap 'rm -f -- "$KEY"' EXIT
+          printf '%s' "$TABLETOP_PLAY_KEYSTORE_BASE64" | base64 --decode > "$KEY"
+          unset TABLETOP_PLAY_KEYSTORE_BASE64
+          actual="$(keytool -exportcert -alias "$TABLETOP_PLAY_KEY_ALIAS" -keystore "$KEY" -storepass:env TABLETOP_PLAY_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          [[ "${actual^^}" == "$EXPECTED_CERT" ]] || { echo "::error::Play upload certificate mismatch"; exit 1; }
+          jarsigner -keystore "$KEY" -storepass:env TABLETOP_PLAY_KEYSTORE_PASSWORD -keypass:env TABLETOP_PLAY_KEY_PASSWORD \
+            -signedjar "$OUT/signed.aab" "$OUT/unsigned.aab" "$TABLETOP_PLAY_KEY_ALIAS"
+
+      - name: Verify and package the AAB only (no signer or custody secret)
+        env:
+          EXPECTED_CERT: ${{ vars.TABLETOP_PLAY_UPLOAD_CERT_SHA256 }}
+          BUILD_TOOLCHAIN_SHA256: ${{ needs.build-unsigned.outputs.build_toolchain_sha256 }}
+          UNSIGNED_ARCHIVE_SHA256: ${{ needs.build-unsigned.outputs.archive_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/tabletop-play-unsigned"
+          AAB="$OUT/signed.aab"
+          test -s "$AAB"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
+          java .github/scripts/VerifyPlayBundle.java "$AAB" "$EXPECTED_CERT"
+          python3 - "$OUT/unsigned.aab" "$AAB" <<'PY'
+          import hashlib, re, sys
+          from zipfile import ZipFile
+          def payload(path):
+              with ZipFile(path) as z:
+                  names = z.namelist()
+                  assert z.testzip() is None and len(names) == len(set(names))
+                  return {n: hashlib.sha256(z.read(n)).hexdigest() for n in names
+                          if not n.endswith("/") and not re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)", n, re.I)}
+          assert payload(sys.argv[1]) == payload(sys.argv[2]), "Signed bundle payload differs from unsigned AAB"
+          PY
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-1.18.3.jar"
+          curl -fsSL --retry 2 -o "$BUNDLETOOL" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          printf '%s  %s\n' 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29' "$BUNDLETOOL" | sha256sum --check
+          java -jar "$BUNDLETOOL" validate --bundle="$AAB"
+          java -jar "$BUNDLETOOL" dump manifest --bundle="$AAB" --module=base \
+            | python3 .github/scripts/verify_play_bundle_manifest.py \
+                --package com.riccardopinato.tabletopalarm --version-name 1.0.0 \
+                --version-code "$PLAY_VERSION_CODE" --min-sdk 26 --target-sdk 37
+          java -jar "$BUNDLETOOL" dump config --bundle="$AAB" > "$RUNNER_TEMP/tabletop-play-bundle-config.txt"
+          python3 - "$OUT/unsigned.aab" "$AAB" "$RUNNER_TEMP/tabletop-play-bundle-config.txt" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from verify_native_alignment import inventory, verify_bundle_config
+          before, after = (inventory(Path(p).read_bytes(), "aab") for p in sys.argv[1:3])
+          assert before == after, "Signed AAB native payload differs"
+          print("AAB_NATIVE_ALIGNMENT", verify_bundle_config(Path(sys.argv[3]).read_text(encoding="utf-8")))
+          print("NATIVE_16K_PASS", len(after))
+          PY
+          [[ "$BUILD_TOOLCHAIN_SHA256" =~ ^[0-9a-f]{64}$ && "$UNSIGNED_ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf 'unsigned_archive_sha256=%s\nunsigned_aab_sha256=%s\nbuild_toolchain_sha256=%s\nworkflow_sha=%s\n' "$UNSIGNED_ARCHIVE_SHA256" "$(sha256sum "$OUT/unsigned.aab" | cut -d' ' -f1)" "$BUILD_TOOLCHAIN_SHA256" "$GITHUB_WORKFLOW_SHA"
+          STAGE="$RUNNER_TEMP/tabletop-play-verified"
+          mkdir "$STAGE"
+          cp "$AAB" "$STAGE/Tabletop-Motion-Alarm-play-upload.aab"
+          (
+            cd "$STAGE"
+            sha256sum Tabletop-Motion-Alarm-play-upload.aab > SHA256SUMS.txt
+            printf 'source_sha=%s\nsigning_lane=PLAY_UPLOAD\nupload_cert_sha256=%s\napplication_id=com.riccardopinato.tabletopalarm\nversion_code=%s\nstore_uploaded=false\nworkflow=%s\nrun_id=%s\nrun_attempt=%s\n' "$GITHUB_SHA" "${EXPECTED_CERT,,}" "$PLAY_VERSION_CODE" "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD_IDENTITY.txt
+            zip -q "$RUNNER_TEMP/Tabletop-Play-Upload.zip" Tabletop-Motion-Alarm-play-upload.aab SHA256SUMS.txt BUILD_IDENTITY.txt
+          )
+
+      - name: Deliver verified AAB only to private commercial custody
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          VERIFIED_ZIP="$RUNNER_TEMP/Tabletop-Play-Upload.zip"
+          DIGEST="$(sha256sum "$VERIFIED_ZIP" | cut -d' ' -f1)"
+          export DIGEST
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane play-upload --app tabletop --source-sha "$GITHUB_SHA" --zip "$VERIFIED_ZIP" --sha256 "$DIGEST" | python3 -c 'import json,os,sys; r=json.load(sys.stdin); assert r["lane"]=="play-upload" and r["canary"] is False and r["private_draft"] is True and r["sha256"]==os.environ["DIGEST"]; print("Private commercial readback verified; sha256="+r["sha256"])'
+
+      - name: Remove temporary private outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tabletop-play-unsigned" "$RUNNER_TEMP/tabletop-play-verified"
+          rm -f -- "$RUNNER_TEMP/Tabletop-Play-Upload.zip" "$RUNNER_TEMP/Tabletop-Play-Unsigned.zip" "$RUNNER_TEMP/tabletop-play-bundle-config.txt" "$RUNNER_TEMP/tabletop-play-toolchain.txt" "$RUNNER_TEMP/bundletool-1.18.3.jar"

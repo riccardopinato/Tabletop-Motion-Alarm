@@ -1,3 +1,4 @@
 <resources>
     <string name="event_history_clear_failed">Unable to clear event history. Please try again.</string>
+    <string name="event_history_unavailable">Event history cannot be read. Existing data will not be overwritten; restart the app to try again.</string>
 </resources>

@@ -7,7 +7,7 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Manifest include FOREGROUND_SERVICE_SPECIAL_USE e CAMERA: descrivere avvio consapevole, scopo, stop, notifica e produrre video FGS reale.
 - [ ] Widget di armamento e blocco schermo facoltativo: dichiarare avvio esplicito, solo force-lock con consenso Android, revoca e limitazioni; collaudare su due dispositivi.
 - [ ] Allarme/sensori: non promettere protezione antifurto garantita, background permanente o funzionalità OEM non testate.
-- [x] Riconciliazione documentale source-only: README e Gradle indicano 1.0.0 / versionCode 7, incluso #28. I code 4–6 restano precedenti.
+- [x] Riconciliazione documentale source-only: README e Gradle indicano candidato sorgente 1.0.0 / versionCode 8, non firmato. Il code 7 resta il candidato INTERNAL già consegnato; prima di una nuova firma riconciliare il massimo effettivo e autorizzare il dispatch.
 - [x] Identità tecnica INTERNAL del code 7 verificata sui byte effettivi: source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, run 51722096834, [APK/AAB SHA-256, firma storica e limiti](ANDROID_RELEASE_GAPS.md). Nessun gate Play App Signing, distribuzione o fisico chiuso da questa verifica.
 
 ## Standard comune per app monetizzabili
@@ -33,3 +33,14 @@ Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](htt
 - [Current signed INTERNAL 1.0.0 (7)](ANDROID_RELEASE_GAPS.md), run 51722096834, includes #28 and has its own exact-source CI and private receipt. Code 6 is historical. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
 - [Compiled permissions, backup rules and candidate Data Safety answers](DATA_SAFETY_SOURCE_MATRIX.md). Profilo → Info e privacy is a summary: align retention, deletion, operator and contact with the final [public policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) before distribution.
 - [Asset specifications and provenance](store-assets/README.md). No runtime change or promotion of the 14 manifest gates.
+
+## App content — health and financial features (draft prefill)
+
+Source inventory at `6678ef36897ff8893083351f6e719c29f88b5d4e`; confirm against the exact commercial candidate and actual Play Console forms, including closed testing. **NOT_VERIFIED_CONSOLE.**
+
+- **Salute (IT):** Nessuna funzionalità sanitaria e nessun accesso a dati sanitari. Accelerometro e giroscopio rilevano lo spostamento del dispositivo; la biometria Android serve esclusivamente all'autenticazione facoltativa.
+- **Health (EN):** No health features or access to health data. Motion sensors detect movement of the device; optional Android biometrics authenticate access only.
+- **Finanza (IT):** Nessuna funzionalità finanziaria. Il prezzo iniziale di acquisto dell'app non costituisce un servizio finanziario dell'app.
+- **Financial features (EN):** No financial features. The upfront purchase price is not a financial service provided by the app.
+
+Official forms: [Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291) and [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271). These prefill notes do not complete the forms, IARC, Data Safety, or any release gate.

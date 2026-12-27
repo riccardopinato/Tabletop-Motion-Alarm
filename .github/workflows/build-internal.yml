@@ -3,12 +3,30 @@ name: Build signed INTERNAL (private QA only)
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Qualify synthetic private custody first, then build INTERNAL in a separate run
+        required: true
+        type: choice
+        default: qualify
+        options:
+          - qualify
+          - internal
+      qualification_run_id:
+        description: Successful same-source synthetic qualification workflow run ID (internal mode only)
+        required: false
+        type: string
+        default: ''
+      custody_acl_verified:
+        description: Existing custody token least privilege independently verified (internal mode only)
+        required: false
+        type: boolean
+        default: false
       expected_source_sha:
         description: Exact reviewed current main commit
         required: true
         type: string
       previous_max_version_code:
-        description: Owner-confirmed maximum previously installed, distributed or reserved versionCode (at least 5)
+        description: Owner-confirmed maximum previously installed, distributed or reserved versionCode (at least 7)
         required: true
         type: string
 
@@ -21,6 +39,83 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  qualify:
+    name: Synthetic private custody qualification
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'riccardopinato/Tabletop-Motion-Alarm' &&
+      github.ref == 'refs/heads/main' &&
+      github.ref_protected &&
+      github.sha == github.workflow_sha &&
+      github.actor == 'riccardopinato' &&
+      github.triggering_actor == 'riccardopinato' &&
+      inputs.mode == 'qualify'
+    environment: private-delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout trusted exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check reviewed main, version floor and Development checks
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_source_sha }}
+          PREVIOUS_MAX: ${{ inputs.previous_max_version_code }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
+          CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
+          [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          printf 'INTERNAL_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
+            | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+      - name: Qualify isolated disposable build runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/run_isolated_internal_build.sh --qualify "$RUNNER_TEMP/tabletop-qualify-output"
+
+      - name: Qualify both private custody lanes with synthetic bytes only
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane internal-unsigned --canary --source-sha "$GITHUB_SHA" \
+            | /usr/bin/python3 -I -c 'import json,os,re,sys; r=json.load(sys.stdin); assert r["lane"]=="internal-unsigned" and r["canary"] is True and r["private_draft"] is True and r["source_sha"]==os.environ["GITHUB_SHA"] and re.fullmatch(r"[0-9a-f]{64}",r["sha256"]); assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("Private unsigned synthetic canary verified")'
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane qa --canary --source-sha "$GITHUB_SHA" \
+            | /usr/bin/python3 -I -c 'import json,os,re,sys; r=json.load(sys.stdin); assert r["private_draft"] is True and r["source_sha"]==os.environ["GITHUB_SHA"] and re.fullmatch(r"[0-9a-f]{64}",r["sha256"]); assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("Private QA synthetic canary verified")'
+          # This is not a token-scope proof. For a real transfer the owner must
+          # independently verify least privilege on the existing token.
+          echo "SYNTHETIC_QUALIFICATION_PASS only (no build, sign or binary)"
+
   unsigned-build:
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -29,12 +124,16 @@ jobs:
       github.ref_protected &&
       github.sha == github.workflow_sha &&
       github.actor == 'riccardopinato' &&
-      github.triggering_actor == 'riccardopinato'
+      github.triggering_actor == 'riccardopinato' &&
+      inputs.mode == 'internal' &&
+      inputs.custody_acl_verified
     runs-on: ubuntu-latest
+    environment: private-delivery
     timeout-minutes: 45
     outputs:
-      unsigned_id: ${{ steps.unsigned.outputs.artifact-id }}
-      unsigned_digest: ${{ steps.unsigned.outputs.artifact-digest }}
+      release_id: ${{ steps.transfer.outputs.release_id }}
+      asset_id: ${{ steps.transfer.outputs.asset_id }}
+      unsigned_digest: ${{ steps.transfer.outputs.archive_sha256 }}
       build_toolchain_sha256: ${{ steps.toolchain.outputs.sha256 }}
 
     steps:
@@ -55,15 +154,67 @@ jobs:
           [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
           [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
           CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
           [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
-          (( PREVIOUS_MAX >= 5 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
           printf 'INTERNAL_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
           curl --fail-with-body --silent --show-error --max-time 20 \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
             | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+      - name: Verify separate same-source synthetic qualification and ACL approval
+        env:
+          QUALIFICATION_RUN_ID: ${{ inputs.qualification_run_id }}
+          ACL_VERIFIED: ${{ inputs.custody_acl_verified }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ACL_VERIFIED" == true ]]
+          [[ "$QUALIFICATION_RUN_ID" =~ ^[1-9][0-9]*$ && "$QUALIFICATION_RUN_ID" != "$GITHUB_RUN_ID" ]]
+          RUN="$RUNNER_TEMP/tabletop-qualification-run.json"
+          JOBS="$RUNNER_TEMP/tabletop-qualification-jobs.json"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN_ID" -o "$RUN"
+          ATTEMPT="$(/usr/bin/python3 -I - "$RUN" <<'PY'
+          import json, os, sys
+          r = json.load(open(sys.argv[1]))
+          assert str(r["id"]) == os.environ["QUALIFICATION_RUN_ID"]
+          assert str(r["path"]).split("@", 1)[0] == ".github/workflows/build-internal.yml"
+          assert r["head_sha"] == os.environ["GITHUB_SHA"] and r["head_branch"] == "main"
+          assert r["event"] == "workflow_dispatch"
+          assert r["status"] == "completed" and r["conclusion"] == "success"
+          assert r["actor"]["login"] == "riccardopinato" and r["triggering_actor"]["login"] == "riccardopinato"
+          assert type(r["run_attempt"]) is int and r["run_attempt"] > 0
+          print(r["run_attempt"])
+          PY
+          )"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" -o "$JOBS"
+          /usr/bin/python3 -I - "$JOBS" <<'PY'
+          import json, os, sys
+          j = json.load(open(sys.argv[1]))
+          assert len(j["jobs"]) == j["total_count"]
+          successful = [x for x in j["jobs"] if x["name"] == "Synthetic private custody qualification"]
+          assert len(successful) == 1
+          q = successful[0]
+          assert str(q["run_id"]) == os.environ["QUALIFICATION_RUN_ID"]
+          assert q["head_sha"] == os.environ["GITHUB_SHA"]
+          assert q["status"] == "completed" and q["conclusion"] == "success"
+          steps = [x for x in q["steps"] if x["name"] == "Qualify both private custody lanes with synthetic bytes only"]
+          assert len(steps) == 1 and steps[0]["status"] == "completed" and steps[0]["conclusion"] == "success"
+          isolation = [x for x in q["steps"] if x["name"] == "Qualify isolated disposable build runner"]
+          assert len(isolation) == 1 and isolation[0]["status"] == "completed" and isolation[0]["conclusion"] == "success"
+          assert all(x["conclusion"] == "skipped" for x in j["jobs"] if x["name"] != q["name"])
+          print("Separate same-source synthetic qualification verified")
+          PY
+          rm -f -- "$RUN" "$JOBS"
 
       - name: Set up Java 17
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
@@ -86,14 +237,20 @@ jobs:
           # The manifest is emitted in this public-source job log, without secrets or runner paths.
           export LC_ALL=C
           TOOLCHAIN="$RUNNER_TEMP/tabletop-build-toolchain.txt"
-          SDK_NAME="$(python3 scripts/inspect_android_sdk.py --verify)"
+          SDK_NAME="$(/usr/bin/python3 -I scripts/inspect_android_sdk.py --verify)"
           [[ "$SDK_NAME" == android-37.0 || "$SDK_NAME" == android-37 ]]
           SDK_PLATFORM="$ANDROID_HOME/platforms/$SDK_NAME"
+          GRADLE_BIN="$(realpath "$(command -v gradle)")"
+          GRADLE_HOME="$(dirname "$(dirname "$GRADLE_BIN")")"
+          GRADLE_LAUNCHER="$GRADLE_HOME/lib/gradle-launcher-9.3.1.jar"
+          test -f "$GRADLE_LAUNCHER"
           {
             echo "java_version:"
             java -version 2>&1
             echo "gradle_version:"
-            gradle --version | grep -E '^(Gradle [0-9]|Kotlin:|Groovy:|Ant:|Launcher JVM:|OS:)'
+            printf 'pinned_version=9.3.1 (runtime checked inside confined service)\n'
+            printf 'launcher=%s\n' "$(sha256sum "$GRADLE_BIN" | cut -d' ' -f1)"
+            printf 'launcher_jar=%s\n' "$(sha256sum "$GRADLE_LAUNCHER" | cut -d' ' -f1)"
             echo "compile_sdk_api37:"
             printf 'platform=%s\n' "$(basename "$SDK_PLATFORM")"
             printf 'source.properties=%s\n' "$(sha256sum "$SDK_PLATFORM/source.properties" | cut -d' ' -f1)"
@@ -114,18 +271,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN; do
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD FACTORY_PRIVATE_DELIVERY_TOKEN TABLETOP_PLAY_KEYSTORE_BASE64 TABLETOP_PLAY_KEYSTORE_PASSWORD TABLETOP_PLAY_KEY_ALIAS TABLETOP_PLAY_KEY_PASSWORD; do
             [[ -z "${!name:-}" ]]
           done
-          gradle :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease --no-daemon --no-build-cache --stacktrace
-          mapfile -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f)
-          mapfile -t aabs < <(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -type f)
-          [[ "${#apks[@]}" == 1 && "${#aabs[@]}" == 1 ]]
           OUT="$RUNNER_TEMP/tabletop-unsigned"
-          mkdir -p "$OUT"
-          cp "${apks[0]}" "$OUT/unsigned.apk"
-          cp "${aabs[0]}" "$OUT/unsigned.aab"
-          python3 scripts/verify_native_alignment.py "$OUT/unsigned.apk" "$OUT/unsigned.aab"
+          test -f scripts/run_isolated_internal_build.sh && test ! -L scripts/run_isolated_internal_build.sh
+          [[ "$(git hash-object scripts/run_isolated_internal_build.sh)" == "$(git rev-parse "$GITHUB_SHA:scripts/run_isolated_internal_build.sh")" ]]
+          bash scripts/run_isolated_internal_build.sh --build "$OUT"
+          # The helper returns only after cgroup+UID teardown and secure output promotion.
+          [[ -f "$OUT/unsigned.apk" && -f "$OUT/unsigned.aab" && ! -L "$OUT/unsigned.apk" && ! -L "$OUT/unsigned.aab" ]]
+          /usr/bin/python3 -I scripts/verify_native_alignment.py "$OUT/unsigned.apk" "$OUT/unsigned.aab"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$APKSIGNER"
           if "$APKSIGNER" verify "$OUT/unsigned.apk" >/dev/null 2>&1; then
@@ -152,17 +307,50 @@ jobs:
             sha256sum unsigned.apk unsigned.aab > SHA256SUMS.txt
           )
 
-      - name: Upload UNSIGNED intermediate only (public-source CI, no signer)
-        id: unsigned
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: Tabletop-UNSIGNED-NOT-INSTALLABLE-${{ github.sha }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/tabletop-unsigned/unsigned.apk
-            ${{ runner.temp }}/tabletop-unsigned/unsigned.aab
-            ${{ runner.temp }}/tabletop-unsigned/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 1
+      - name: Package exact unsigned APK and AAB with private identity receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/tabletop-unsigned"
+          (
+            cd "$OUT"
+            sha256sum --check SHA256SUMS.txt
+            printf 'source_sha=%s\nsigning_lane=INTERNAL_UNSIGNED\napplication_id=com.riccardopinato.tabletopalarm\nversion_code=%s\nstore_uploaded=false\nworkflow=%s\nrun_id=%s\nrun_attempt=%s\n' "$GITHUB_SHA" "$INTERNAL_VERSION_CODE" "$GITHUB_WORKFLOW" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > BUILD_IDENTITY.txt
+            zip -q "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" unsigned.apk unsigned.aab SHA256SUMS.txt BUILD_IDENTITY.txt
+          )
+
+      - name: Transfer verified unsigned bytes only to private inter-job custody
+        id: transfer
+        env:
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          VERIFIED_ZIP="$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip"
+          DIGEST="$(sha256sum "$VERIFIED_ZIP" | cut -d' ' -f1)"
+          export DIGEST
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane internal-unsigned --app tabletop --source-sha "$GITHUB_SHA" --zip "$VERIFIED_ZIP" --sha256 "$DIGEST" \
+            | /usr/bin/python3 -I -c 'import json,os,sys; r=json.load(sys.stdin); assert r["lane"]=="internal-unsigned" and r["canary"] is False and r["private_draft"] is True and r["sha256"]==os.environ["DIGEST"] and r["source_sha"]==os.environ["GITHUB_SHA"]; assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("release_id="+str(r["release_id"])); print("asset_id="+str(r["asset_id"])); print("archive_sha256="+r["sha256"])' >> "$GITHUB_OUTPUT"
+
+      - name: Remove temporary unsigned build outputs
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/tabletop-unsigned"
+          rm -f -- "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" "$RUNNER_TEMP/tabletop-build-toolchain.txt"
 
   sign-deliver:
     needs: unsigned-build
@@ -174,7 +362,9 @@ jobs:
       github.ref_protected &&
       github.sha == github.workflow_sha &&
       github.actor == 'riccardopinato' &&
-      github.triggering_actor == 'riccardopinato'
+      github.triggering_actor == 'riccardopinato' &&
+      inputs.mode == 'internal' &&
+      inputs.custody_acl_verified
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -198,15 +388,67 @@ jobs:
           [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
           [[ "$PREVIOUS_MAX" =~ ^[1-9][0-9]{0,9}$ ]]
           CODE="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle.kts)"
           [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ ]]
-          (( PREVIOUS_MAX >= 5 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
+          (( PREVIOUS_MAX >= 7 && PREVIOUS_MAX < 2100000000 && CODE > PREVIOUS_MAX && CODE <= 2100000000 ))
           printf 'INTERNAL_VERSION_CODE=%s\n' "$CODE" >> "$GITHUB_ENV"
           curl --fail-with-body --silent --show-error --max-time 20 \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/dev-checks.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=20" \
             | python3 -c 'import json, os, sys; runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["head_sha"]==os.environ["GITHUB_SHA"] and r["head_branch"]=="main" and r["event"]=="push"]; latest=max(runs, key=lambda r:r["id"], default={}); assert latest.get("status")=="completed" and latest.get("conclusion")=="success", "Latest exact main CI not green"'
+
+      - name: Verify separate same-source synthetic qualification and ACL approval
+        env:
+          QUALIFICATION_RUN_ID: ${{ inputs.qualification_run_id }}
+          ACL_VERIFIED: ${{ inputs.custody_acl_verified }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ACL_VERIFIED" == true ]]
+          [[ "$QUALIFICATION_RUN_ID" =~ ^[1-9][0-9]*$ && "$QUALIFICATION_RUN_ID" != "$GITHUB_RUN_ID" ]]
+          RUN="$RUNNER_TEMP/tabletop-qualification-run.json"
+          JOBS="$RUNNER_TEMP/tabletop-qualification-jobs.json"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN_ID" -o "$RUN"
+          ATTEMPT="$(/usr/bin/python3 -I - "$RUN" <<'PY'
+          import json, os, sys
+          r = json.load(open(sys.argv[1]))
+          assert str(r["id"]) == os.environ["QUALIFICATION_RUN_ID"]
+          assert str(r["path"]).split("@", 1)[0] == ".github/workflows/build-internal.yml"
+          assert r["head_sha"] == os.environ["GITHUB_SHA"] and r["head_branch"] == "main"
+          assert r["event"] == "workflow_dispatch"
+          assert r["status"] == "completed" and r["conclusion"] == "success"
+          assert r["actor"]["login"] == "riccardopinato" and r["triggering_actor"]["login"] == "riccardopinato"
+          assert type(r["run_attempt"]) is int and r["run_attempt"] > 0
+          print(r["run_attempt"])
+          PY
+          )"
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$QUALIFICATION_RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" -o "$JOBS"
+          /usr/bin/python3 -I - "$JOBS" <<'PY'
+          import json, os, sys
+          j = json.load(open(sys.argv[1]))
+          assert len(j["jobs"]) == j["total_count"]
+          successful = [x for x in j["jobs"] if x["name"] == "Synthetic private custody qualification"]
+          assert len(successful) == 1
+          q = successful[0]
+          assert str(q["run_id"]) == os.environ["QUALIFICATION_RUN_ID"]
+          assert q["head_sha"] == os.environ["GITHUB_SHA"]
+          assert q["status"] == "completed" and q["conclusion"] == "success"
+          steps = [x for x in q["steps"] if x["name"] == "Qualify both private custody lanes with synthetic bytes only"]
+          assert len(steps) == 1 and steps[0]["status"] == "completed" and steps[0]["conclusion"] == "success"
+          isolation = [x for x in q["steps"] if x["name"] == "Qualify isolated disposable build runner"]
+          assert len(isolation) == 1 and isolation[0]["status"] == "completed" and isolation[0]["conclusion"] == "success"
+          assert all(x["conclusion"] == "skipped" for x in j["jobs"] if x["name"] != q["name"])
+          print("Separate same-source synthetic qualification verified")
+          PY
+          rm -f -- "$RUN" "$JOBS"
 
       - name: Set up Java 17
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
@@ -214,36 +456,48 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Download exact unsigned intermediate on fresh runner
+      - name: Recover exact verified unsigned bytes on fresh signer runner
         env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ needs.unsigned-build.outputs.unsigned_id }}
-          ARTIFACT_DIGEST: ${{ needs.unsigned-build.outputs.unsigned_digest }}
+          FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+          RELEASE_ID: ${{ needs.unsigned-build.outputs.release_id }}
+          ASSET_ID: ${{ needs.unsigned-build.outputs.asset_id }}
+          ARCHIVE_SHA256: ${{ needs.unsigned-build.outputs.unsigned_digest }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          curl --fail-with-body --silent --show-error --max-time 20 \
-            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" |
-            python3 -c 'import json, os, sys; a=json.load(sys.stdin); assert str(a["id"])==os.environ["ARTIFACT_ID"] and not a["expired"]; assert a["digest"]=="sha256:"+os.environ["ARTIFACT_DIGEST"]; assert str(a["workflow_run"]["id"])==os.environ["GITHUB_RUN_ID"] and a["workflow_run"]["head_sha"]==os.environ["GITHUB_SHA"]'
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 \
-            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
-            -o "$RUNNER_TEMP/tabletop-unsigned.zip"
-          printf '%s  %s\n' "$ARTIFACT_DIGEST" "$RUNNER_TEMP/tabletop-unsigned.zip" | sha256sum --check
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ && "$ASSET_ID" =~ ^[1-9][0-9]*$ && "$ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane internal-unsigned --app tabletop --source-sha "$GITHUB_SHA" --sha256 "$ARCHIVE_SHA256" --release-id "$RELEASE_ID" --asset-id "$ASSET_ID" --output "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" >/dev/null
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" | sha256sum --check
           python3 - "$RUNNER_TEMP" <<'PY'
-          import hashlib, sys, re, zipfile
+          import hashlib, os, sys, re, zipfile
           from pathlib import Path
           root = Path(sys.argv[1])
           out = root / "tabletop-isolated"
           out.mkdir()
-          with zipfile.ZipFile(root / "tabletop-unsigned.zip") as z:
-              assert sorted(z.namelist()) == sorted(["unsigned.apk", "unsigned.aab", "SHA256SUMS.txt"])
+          with zipfile.ZipFile(root / "Tabletop-Internal-Unsigned.zip") as z:
+              assert sorted(z.namelist()) == sorted(["unsigned.apk", "unsigned.aab", "SHA256SUMS.txt", "BUILD_IDENTITY.txt"])
               assert z.testzip() is None
               assert all(not e.is_dir() for e in z.infolist())
               for name in z.namelist():
                   (out / name).write_bytes(z.read(name))
+          receipt = dict(line.split("=", 1) for line in (out / "BUILD_IDENTITY.txt").read_text().splitlines())
+          assert receipt == {"source_sha": os.environ["GITHUB_SHA"], "signing_lane": "INTERNAL_UNSIGNED",
+              "application_id": "com.riccardopinato.tabletopalarm", "version_code": os.environ["INTERNAL_VERSION_CODE"],
+              "store_uploaded": "false", "workflow": os.environ["GITHUB_WORKFLOW"],
+              "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
           expected = [(hashlib.sha256((out / n).read_bytes()).hexdigest() + "  " + n) for n in ("unsigned.apk", "unsigned.aab")]
           assert (out / "SHA256SUMS.txt").read_text().splitlines() == expected
           for n in ("unsigned.apk", "unsigned.aab"):
@@ -258,10 +512,56 @@ jobs:
                           assert f.read(16) != b"APK Sig Block 42"
           PY
 
-      - name: Verify private custody with synthetic bytes before signer access
+      - name: Verify actual unsigned identity and bundle structure before signer access
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/tabletop-isolated"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$APKANALYZER"
+          test -x "$APKSIGNER"
+          if "$APKSIGNER" verify "$OUT/unsigned.apk" >/dev/null 2>&1; then
+            echo "::error::Unexpected signed input APK"
+            exit 1
+          fi
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-1.18.3.jar"
+          curl -fsSL --retry 2 -o "$BUNDLETOOL" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          printf '%s  %s\n' 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29' "$BUNDLETOOL" | sha256sum --check
+          java -jar "$BUNDLETOOL" validate --bundle="$OUT/unsigned.aab"
+          "$APKANALYZER" manifest print "$OUT/unsigned.apk" \
+            | /usr/bin/python3 -I .github/scripts/verify_play_bundle_manifest.py \
+                --package com.riccardopinato.tabletopalarm --version-name 1.0.0 \
+                --version-code "$INTERNAL_VERSION_CODE" --min-sdk 26 --target-sdk 37
+          java -jar "$BUNDLETOOL" dump manifest --bundle="$OUT/unsigned.aab" --module=base \
+            | /usr/bin/python3 -I .github/scripts/verify_play_bundle_manifest.py \
+                --package com.riccardopinato.tabletopalarm --version-name 1.0.0 \
+                --version-code "$INTERNAL_VERSION_CODE" --min-sdk 26 --target-sdk 37
+          /usr/bin/python3 -I scripts/verify_native_alignment.py "$OUT/unsigned.apk" "$OUT/unsigned.aab"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
+
+      - name: Recheck private QA custody with synthetic bytes before signer access
         env:
           FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
-        run: python3 scripts/private_release_custody.py --canary --source-sha "$GITHUB_SHA"
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane qa --canary --source-sha "$GITHUB_SHA" \
+            | /usr/bin/python3 -I -c 'import json,os,re,sys; r=json.load(sys.stdin); assert r["private_draft"] is True and r["source_sha"]==os.environ["GITHUB_SHA"] and re.fullmatch(r"[0-9a-f]{64}",r["sha256"]); assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("Private QA custody rechecked")'
 
       - name: Sign on fresh runner only with historical INTERNAL certificate
         env:
@@ -274,9 +574,13 @@ jobs:
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             [[ -n "${!name:-}" ]] || { echo "::error::Existing INTERNAL signing secret unavailable: $name"; exit 1; }
           done
+          OUT="$RUNNER_TEMP/tabletop-isolated"
+          (cd "$OUT" && sha256sum --check SHA256SUMS.txt)
           umask 077
           KEY="$(mktemp "$RUNNER_TEMP/tabletop-key-XXXXXX")"
           trap 'rm -f -- "$KEY"' EXIT
@@ -298,8 +602,10 @@ jobs:
 
       - name: Verify exact signed APK and AAB identity, then package privately
         env:
-          UNSIGNED_ARTIFACT_ID: ${{ needs.unsigned-build.outputs.unsigned_id }}
-          UNSIGNED_ARTIFACT_DIGEST: ${{ needs.unsigned-build.outputs.unsigned_digest }}
+          UNSIGNED_RELEASE_ID: ${{ needs.unsigned-build.outputs.release_id }}
+          UNSIGNED_ASSET_ID: ${{ needs.unsigned-build.outputs.asset_id }}
+          UNSIGNED_ARCHIVE_SHA256: ${{ needs.unsigned-build.outputs.unsigned_digest }}
+          QUALIFICATION_RUN_ID: ${{ inputs.qualification_run_id }}
           BUILD_TOOLCHAIN_SHA256: ${{ needs.unsigned-build.outputs.build_toolchain_sha256 }}
         shell: bash
         run: |
@@ -319,9 +625,20 @@ jobs:
           APK_CERT="$(awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/apksigner.txt" | tr '[:lower:]' '[:upper:]' | tr -d ':[:space:]')"
           [[ "$APK_CERT" == "$EXPECTED_CERT_SHA256" ]]
           java .github/scripts/VerifyPlayBundle.java "$AAB" "$EXPECTED_CERT_SHA256"
+          python3 - "$RUNNER_TEMP/tabletop-isolated/unsigned.apk" "$APK" "$RUNNER_TEMP/tabletop-isolated/unsigned.aab" "$AAB" <<'PY'
+          import hashlib, re, sys
+          from zipfile import ZipFile
+          def payload(path):
+              with ZipFile(path) as z:
+                  names = z.namelist()
+                  assert z.testzip() is None and len(names) == len(set(names))
+                  return {n: hashlib.sha256(z.read(n)).hexdigest() for n in names
+                          if not n.endswith("/") and not re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)", n, re.I)}
+          assert payload(sys.argv[1]) == payload(sys.argv[2]), "Signed APK payload differs"
+          assert payload(sys.argv[3]) == payload(sys.argv[4]), "Signed AAB payload differs"
+          PY
           "$ZIPALIGN" -c -P 16 -v 4 "$APK"
           BUNDLETOOL="$RUNNER_TEMP/bundletool-1.18.3.jar"
-          curl -fsSL --retry 2 -o "$BUNDLETOOL" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
           printf '%s  %s\n' 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29' "$BUNDLETOOL" | sha256sum --check
           java -jar "$BUNDLETOOL" validate --bundle="$AAB"
           "$APKANALYZER" manifest print "$APK" > "$RUNNER_TEMP/tabletop-apk-manifest.xml"
@@ -348,12 +665,12 @@ jobs:
           PY
           # Actual signed bundle config must request 16 KiB native APK packaging.
           java -jar "$BUNDLETOOL" dump config --bundle="$AAB" > "$RUNNER_TEMP/tabletop-bundle-config.txt"
-          [[ "$UNSIGNED_ARTIFACT_ID" =~ ^[0-9]+$ && "$UNSIGNED_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ && "$BUILD_TOOLCHAIN_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$(sha256sum "$RUNNER_TEMP/tabletop-unsigned.zip" | cut -d' ' -f1)" == "$UNSIGNED_ARTIFACT_DIGEST" ]]
+          [[ "$UNSIGNED_RELEASE_ID" =~ ^[1-9][0-9]*$ && "$UNSIGNED_ASSET_ID" =~ ^[1-9][0-9]*$ && "$UNSIGNED_ARCHIVE_SHA256" =~ ^[0-9a-f]{64}$ && "$QUALIFICATION_RUN_ID" =~ ^[1-9][0-9]*$ && "$BUILD_TOOLCHAIN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(sha256sum "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" | cut -d' ' -f1)" == "$UNSIGNED_ARCHIVE_SHA256" ]]
           UNSIGNED_APK_SHA256="$(sha256sum "$RUNNER_TEMP/tabletop-isolated/unsigned.apk" | cut -d' ' -f1)"
           UNSIGNED_AAB_SHA256="$(sha256sum "$RUNNER_TEMP/tabletop-isolated/unsigned.aab" | cut -d' ' -f1)"
           (cd "$RUNNER_TEMP/tabletop-isolated" && sha256sum --check SHA256SUMS.txt)
-          python3 scripts/verify_native_alignment.py "$APK" "$AAB" \
+          /usr/bin/python3 -I scripts/verify_native_alignment.py "$APK" "$AAB" \
             --reference "$RUNNER_TEMP/tabletop-isolated/unsigned.apk" "$RUNNER_TEMP/tabletop-isolated/unsigned.aab" \
             --bundle-config "$RUNNER_TEMP/tabletop-bundle-config.txt" \
             | tee "$RUNNER_TEMP/tabletop-native-alignment.txt"
@@ -365,7 +682,7 @@ jobs:
             cd "$OUT"
             sha256sum Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab > SHA256SUMS.txt
             printf 'repository=%s\nsource_sha=%s\nworkflow_run=%s\nworkflow_sha=%s\nrun_attempt=%s\nmin_sdk=26\ntarget_sdk=37\napk_signer=VERIFIED\naab_signer=VERIFIED\nzipalign_16k=PASS\nnative_libs=VERIFIED_8_16K\nnative_elf_16k=PASS_STATIC_ONLY\naab_native_page_alignment=PAGE_ALIGNMENT_16K\nnative_payload=EXACT_SIGNED_UNSIGNED_APK_AAB\napplication_id=com.riccardopinato.tabletopalarm\nversion_name=1.0.0\nversion_code=%s\nsigning_lane=INTERNAL\ncertificate_sha256=%s\nstore_uploaded=false\nphysical_qa=NOT_VERIFIED\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_WORKFLOW_SHA" "$GITHUB_RUN_ATTEMPT" "$INTERNAL_VERSION_CODE" "$EXPECTED_CERT_SHA256" > BUILD_IDENTITY.txt
-            printf 'source_workflow_sha=%s\nunsigned_artifact_id=%s\nunsigned_artifact_digest_sha256=%s\nunsigned_apk_sha256=%s\nunsigned_aab_sha256=%s\nbuild_toolchain_sha256=%s\n' "$GITHUB_WORKFLOW_SHA" "$UNSIGNED_ARTIFACT_ID" "$UNSIGNED_ARTIFACT_DIGEST" "$UNSIGNED_APK_SHA256" "$UNSIGNED_AAB_SHA256" "$BUILD_TOOLCHAIN_SHA256" >> BUILD_IDENTITY.txt
+            printf 'source_workflow_sha=%s\nqualification_run_id=%s\nprivate_unsigned_release_id=%s\nprivate_unsigned_asset_id=%s\nunsigned_archive_sha256=%s\nunsigned_apk_sha256=%s\nunsigned_aab_sha256=%s\nbuild_toolchain_sha256=%s\n' "$GITHUB_WORKFLOW_SHA" "$QUALIFICATION_RUN_ID" "$UNSIGNED_RELEASE_ID" "$UNSIGNED_ASSET_ID" "$UNSIGNED_ARCHIVE_SHA256" "$UNSIGNED_APK_SHA256" "$UNSIGNED_AAB_SHA256" "$BUILD_TOOLCHAIN_SHA256" >> BUILD_IDENTITY.txt
             printf 'native_report_sha256=%s\n' "$(sha256sum "$RUNNER_TEMP/tabletop-native-alignment.txt" | cut -d' ' -f1)" >> BUILD_IDENTITY.txt
             stat -c '%n_bytes=%s' Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab >> BUILD_IDENTITY.txt
             zip -q "$RUNNER_TEMP/Tabletop-INTERNAL.zip" Tabletop-Motion-Alarm-internal.apk Tabletop-Motion-Alarm-internal.aab SHA256SUMS.txt BUILD_IDENTITY.txt
@@ -374,18 +691,31 @@ jobs:
       - name: Deliver verified bytes to private custody (never public Actions artifacts)
         env:
           FACTORY_PRIVATE_DELIVERY_TOKEN: ${{ secrets.FACTORY_PRIVATE_DELIVERY_TOKEN }}
+          BASH_ENV: /dev/null
+          ENV: /dev/null
+          PATH: /usr/bin:/bin
+          LD_PRELOAD: ""
+          LD_LIBRARY_PATH: ""
         shell: bash
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          test -z "$(git ls-files --others --ignored --exclude-standard -- scripts .github)"
+          test -f scripts/private_release_custody.py && test ! -L scripts/private_release_custody.py
+          [[ "$(git hash-object scripts/private_release_custody.py)" == "$(git rev-parse "$GITHUB_SHA:scripts/private_release_custody.py")" ]]
           VERIFIED_ZIP="$RUNNER_TEMP/Tabletop-INTERNAL.zip"
           DIGEST="$(sha256sum "$VERIFIED_ZIP" | cut -d' ' -f1)"
-          python3 scripts/private_release_custody.py --app tabletop --source-sha "$GITHUB_SHA" --zip "$VERIFIED_ZIP" --sha256 "$DIGEST"
+          export DIGEST
+          /usr/bin/python3 -I scripts/private_release_custody.py --lane qa --app tabletop --source-sha "$GITHUB_SHA" --zip "$VERIFIED_ZIP" --sha256 "$DIGEST" \
+            | /usr/bin/python3 -I -c 'import json,os,sys; r=json.load(sys.stdin); assert r["private_draft"] is True and r["sha256"]==os.environ["DIGEST"] and r["source_sha"]==os.environ["GITHUB_SHA"]; assert type(r["release_id"]) is int and r["release_id"]>0 and type(r["asset_id"]) is int and r["asset_id"]>0; print("Private INTERNAL readback verified; sha256="+r["sha256"])'
 
       - name: Remove temporary private build outputs
         if: always()
         shell: bash
         run: |
           rm -rf "$RUNNER_TEMP/tabletop-internal-verified" "$RUNNER_TEMP/tabletop-isolated"
-          rm -f "$RUNNER_TEMP/Tabletop-INTERNAL.zip" "$RUNNER_TEMP/tabletop-unsigned.zip"
+          rm -f "$RUNNER_TEMP/Tabletop-INTERNAL.zip" "$RUNNER_TEMP/Tabletop-Internal-Unsigned.zip" "$RUNNER_TEMP/bundletool-1.18.3.jar"
