@@ -1,5 +1,5 @@
-"""Private QA custody only. No signing, source build, public publication or deletion."""
-import argparse, hashlib, http.client, io, json, os, re, secrets, sys
+"""Private QA and Tabletop PLAY_UPLOAD custody. No signing, build, store upload, public publication or deletion."""
+import argparse, hashlib, http.client, io, json, os, re, secrets, sys, tempfile
 from urllib.parse import quote, urlsplit, urlencode
 from pathlib import Path
 from zipfile import ZipFile
@@ -12,13 +12,20 @@ UPLOAD = "uploads.github.com"
 CDN = {"release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
 TOKEN_ENV = "FACTORY_PRIVATE_DELIVERY_TOKEN"
 APPS = {"rotate", "tabletop", "framelab"}
+PLAY_APP = "tabletop"
+PLAY_AAB = "Tabletop-Motion-Alarm-play-upload.aab"
+UNSIGNED_AAB = "Tabletop-Motion-Alarm-play-unsigned.aab"
+LANES = {"qa", "play-upload", "play-unsigned"}
+PLAY_PACKAGE = "com.riccardopinato.tabletopalarm"
+PLAY_FIELDS = {"source_sha", "signing_lane", "upload_cert_sha256", "store_uploaded",
+               "version_code", "application_id", "workflow", "run_id", "run_attempt"}
 HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 MAX = 2 * 1024**3 - 1
 class CustodyError(Exception): pass
 def require(ok, label):
     if not ok: raise CustodyError(label)
-def digest(stream):
+def digest(stream, sink=None):
     h = hashlib.sha256(); size = 0
     while True:
         b = stream.read(1024 * 1024)
@@ -26,8 +33,10 @@ def digest(stream):
         size += len(b)
         require(size <= MAX, "Maximum supported asset size exceeded")
         h.update(b)
+        if sink is not None:
+            sink.write(b)
 
-def transport(method, host, path, token=None, body=None, ctype=None, size=None, binary=False):
+def transport(method, host, path, token=None, body=None, ctype=None, size=None, binary=False, sink=None):
     require(host in {API, UPLOAD} | CDN, "Unexpected host")
     require(path.startswith("/") and not path.startswith("//"), "Invalid endpoint")
     require(not token or host in {API, UPLOAD}, "Credential must not reach CDN")
@@ -43,7 +52,7 @@ def transport(method, host, path, token=None, body=None, ctype=None, size=None, 
         resp = conn.getresponse(); status = resp.status
         location = resp.getheader("Location")
         if binary and status == 200:
-            return status, location, digest(resp)
+            return status, location, digest(resp, sink)
         if status in {301,302,303,307,308}:
             return status, location, None
         data = resp.read(1048577)
@@ -58,8 +67,9 @@ class Custody:
     def __init__(self, token, send=transport):
         require(bool(token), "Private delivery credential unavailable")
         self.token, self.send = token, send
-    def req(self, method, path, *, auth=True, host=API, body=None, ctype=None, size=None, binary=False):
-        status, location, data = self.send(method, host, path, self.token if auth else None, body, ctype, size, binary)
+    def req(self, method, path, *, auth=True, host=API, body=None, ctype=None, size=None, binary=False, sink=None):
+        args = (method, host, path, self.token if auth else None, body, ctype, size, binary)
+        status, location, data = self.send(*args) if sink is None else self.send(*args, sink=sink)
         return status, location, data
     def api(self, path, expected=200):
         status, _, data = self.req("GET",path)
@@ -81,31 +91,42 @@ class Custody:
             require(all(isinstance(x,dict) and x.get("tag_name")!=tag for x in rows),"Release tag collision")
             if len(rows)<100: return
         raise CustodyError("Release enumeration limit; no write performed")
-    def download(self, path):
-        s, loc, value=self.req("GET",path,binary=True)
+    def download(self, path, sink=None):
+        s, loc, value=self.req("GET",path,binary=True,sink=sink)
         if s==200: return value
         require(s in {302,307} and isinstance(loc,str),"Asset readback failed")
         p=urlsplit(loc)
         require(p.scheme=="https" and p.hostname in CDN and p.netloc==p.hostname and not p.fragment,"Untrusted asset redirect")
-        s,_,v=self.req("GET",p.path+("?" + p.query if p.query else ""),auth=False,host=p.hostname,binary=True)
+        s,_,v=self.req("GET",p.path+("?" + p.query if p.query else ""),auth=False,host=p.hostname,binary=True,sink=sink)
         require(s==200,"Asset CDN readback failed")
         return v
-    def deliver(self, app, sha, run, attempt, file, name, size, hexdigest, *, canary=False):
-        require(app in APPS or (canary and app=="canary"),"Unapproved app")
+    def deliver(self, app, sha, run, attempt, file, name, size, hexdigest, *, canary=False, lane="qa", workflow=None):
+        require(lane in LANES, "Unapproved custody lane")
+        require(app == "canary" if canary else app in APPS and (lane == "qa" or app == PLAY_APP), "Unapproved app/lane")
         require(HEX40.fullmatch(sha) is not None and re.fullmatch(r"[1-9][0-9]*",run) is not None
                 and re.fullmatch(r"[1-9][0-9]*",attempt) is not None,"Invalid provenance identity")
         require(HEX64.fullmatch(hexdigest) is not None and 0<size<=MAX,"Invalid artifact metadata")
-        require(name==("synthetic-canary.txt" if canary else app+"-qa.zip"),"Unexpected asset name")
+        expected_name = ("synthetic-canary.txt" if lane == "qa" else "synthetic-"+lane+"-canary.txt") if canary else app+"-"+lane+".zip"
+        require(name==expected_name,"Unexpected asset name")
         file.seek(0)
         require(digest(file)==(size,hexdigest),"Local asset hash/size mismatch")
         file.seek(0)
-        tag=f"qa-{app}-{sha}-{run}-{attempt}"
+        identity = None
+        if lane in {"play-upload", "play-unsigned"}:
+            if canary:
+                require(re.fullmatch(rb"App Factory synthetic private custody canary:[0-9a-f]{64}\n", file.read(160)) is not None
+                        and not file.read(1), "Commercial canary must be synthetic")
+            else:
+                # Validate the strict capsule even for a direct helper caller.
+                identity = verify_commercial_zip(file, sha, run, attempt, workflow, lane=lane)
+            file.seek(0)
+        tag=f"{lane}-{app}-{sha}-{run}-{attempt}"
         self.private()
         self.api(ROOT+"/branches/main")
         self.available(tag)
         self.private()
         raw=json.dumps({"tag_name":tag,"target_commitish":"main","name":tag,"draft":True,"prerelease":True,
-            "body":"Private custody only. Source SHA: "+sha+"\nRun: "+run+"/"+attempt+"\nSHA-256: "+hexdigest}).encode()
+            "body":"Private custody only. Source SHA: "+sha+"\nRun: "+run+"/"+attempt+"\nSHA-256: "+hexdigest + ("\nLane: "+lane+"; Store upload: false" if lane != "qa" else "")}).encode()
         s,_,r=self.req("POST",ROOT+"/releases",body=raw,ctype="application/json",size=len(raw))
         require(s==201 and isinstance(r,dict) and r.get("draft") is True and r.get("tag_name")==tag,"Draft creation not confirmed; no retry")
         rid=r.get("id")
@@ -134,7 +155,58 @@ class Custody:
         link=final.get("html_url")
         prefix="https://github.com/"+REPO+"/releases/"
         require(isinstance(link,str) and link.startswith(prefix) and "?" not in link and "#" not in link,"Unexpected release link")
-        return {"release_id":rid,"asset_id":aid,"sha256":hexdigest,"bytes":size,"source_sha":sha,"private_draft":True,"url":link}
+        result = {"release_id":rid,"asset_id":aid,"sha256":hexdigest,"bytes":size,"source_sha":sha,"private_draft":True,"url":link}
+        if lane != "qa":
+            result.update({"lane": lane, "store_uploaded": False, "canary": canary})
+            if identity is not None:
+                result["build_identity"] = identity
+        return result
+
+    def fetch_unsigned(self, app, sha, run, attempt, release_id, asset_id, expected_hash, sink, workflow):
+        """Read only from the pinned private draft. Caller must supply a new local temporary file."""
+        require(app == PLAY_APP and HEX40.fullmatch(sha) is not None and
+                re.fullmatch(r"[1-9][0-9]*", run) is not None and
+                re.fullmatch(r"[1-9][0-9]*", attempt) is not None and
+                HEX64.fullmatch(expected_hash) is not None, "Invalid unsigned provenance")
+        require(type(release_id) is int and release_id > 0 and
+                type(asset_id) is int and asset_id > 0, "Invalid pinned custody IDs")
+        require(sink.tell() == 0 and sink.read(1) == b"", "Unsigned output must be empty")
+        tag = f"play-unsigned-{app}-{sha}-{run}-{attempt}"
+        path = ROOT+"/releases/"+str(release_id)
+        asset = ROOT+"/releases/assets/"+str(asset_id)
+        expected_name = app+"-play-unsigned.zip"
+        def metadata():
+            self.private()
+            require(self.req("GET",path,auth=False)[0]==404 and
+                    self.req("GET",asset,auth=False)[0]==404 and
+                    self.req("GET",asset,auth=False,binary=True)[0]==404,
+                    "Anonymous unsigned custody not denied")
+            release = self.api(path)
+            require(isinstance(release,dict) and release.get("id")==release_id and
+                    release.get("draft") is True and release.get("tag_name")==tag,
+                    "Unsigned release identity mismatch")
+            assets = release.get("assets")
+            require(isinstance(assets,list) and len(assets)==1 and isinstance(assets[0],dict) and
+                    assets[0].get("id")==asset_id, "Unsigned asset not uniquely bound to release")
+            row = self.api(asset)
+            require(isinstance(row,dict) and row.get("id")==asset_id and row.get("name")==expected_name and
+                    row.get("state")=="uploaded" and type(row.get("size")) is int and
+                    0<row["size"]<=MAX and assets[0].get("name")==expected_name and
+                    assets[0].get("state")=="uploaded" and assets[0].get("size")==row["size"],
+                    "Unsigned asset metadata mismatch")
+            return row["size"]
+        size=metadata()
+        require(self.download(asset,sink=sink)==(size,expected_hash), "Remote unsigned hash/size mismatch")
+        sink.flush()
+        sink.seek(0)
+        require(digest(sink)==(size,expected_hash), "Local unsigned hash/size mismatch")
+        sink.seek(0)
+        identity=verify_commercial_zip(sink,sha,run,attempt,workflow,lane="play-unsigned")
+        require(metadata()==size,"Unsigned custody changed during fetch")
+        sink.seek(0)
+        return {"release_id":release_id,"asset_id":asset_id,"sha256":expected_hash,
+                "bytes":size,"source_sha":sha,"private_draft":True,"lane":"play-unsigned",
+                "store_uploaded":False,"build_identity":identity}
 
 def verify_bundle_zip(file, sha):
     # Only the two expected signed binaries and two explicit receipts may travel.
@@ -163,21 +235,85 @@ def verify_bundle_zip(file, sha):
         require([line for line in receipt if line.startswith("source_sha=")] == [f"source_sha={sha}"],
                 "Build identity source SHA mismatch")
 
+def verify_play_upload_zip(file, sha, run, attempt, workflow):
+    return verify_commercial_zip(file, sha, run, attempt, workflow, lane="play-upload")
+
+def verify_commercial_zip(file, sha, run, attempt, workflow, *, lane):
+    require(lane in {"play-upload", "play-unsigned"}, "Invalid commercial lane")
+    signed = lane == "play-upload"
+    binary_name = PLAY_AAB if signed else UNSIGNED_AAB
+    fields = PLAY_FIELDS if signed else PLAY_FIELDS - {"upload_cert_sha256"}
+    # This is metadata/readback verification, not certificate or signature
+    # cryptographic verification. The gated caller verifies the signed AAB first.
+    require(HEX40.fullmatch(sha) is not None, "Invalid source SHA")
+    require(isinstance(workflow, str) and 0 < len(workflow) <= 128 and workflow.isprintable(),
+            "Invalid workflow identity")
+    expected = {binary_name, "SHA256SUMS.txt", "BUILD_IDENTITY.txt"}
+    with ZipFile(file) as z:
+        names = z.namelist()
+        require(len(names) == len(expected) and set(names) == expected,
+                "Commercial lane requires exactly AAB and two receipts")
+        require(sum(i.file_size for i in z.infolist()) <= MAX and all(not i.is_dir() for i in z.infolist()),
+                "ZIP entry limit exceeded")
+        require(z.getinfo("SHA256SUMS.txt").file_size <= 4096 and
+                z.getinfo("BUILD_IDENTITY.txt").file_size <= 16384, "Receipt too large")
+        checks = z.read("SHA256SUMS.txt").decode("utf-8").splitlines()
+        require(len(checks) == 1, "Expected exactly one AAB checksum")
+        match = re.fullmatch(r"([0-9a-f]{64})  "+re.escape(binary_name), checks[0])
+        require(match is not None, "Invalid AAB checksum receipt")
+        with z.open(binary_name) as binary:
+            size, checksum = digest(binary)
+            require(size > 0 and checksum == match[1], "Inner AAB checksum mismatch")
+        receipt = {}
+        for line in z.read("BUILD_IDENTITY.txt").decode("utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            require(sep == "=" and key in fields and key not in receipt and
+                    value and value.isprintable(), "Invalid PLAY_UPLOAD identity receipt")
+            receipt[key] = value
+        require(set(receipt) == fields, "Incomplete PLAY_UPLOAD identity")
+        require(receipt["source_sha"] == sha and receipt["signing_lane"] == ("PLAY_UPLOAD" if signed else "PLAY_UNSIGNED") and
+                (not signed or HEX64.fullmatch(receipt["upload_cert_sha256"]) is not None) and
+                receipt["store_uploaded"] == "false" and receipt["application_id"] == PLAY_PACKAGE and
+                receipt["workflow"] == workflow and receipt["run_id"] == run and
+                receipt["run_attempt"] == attempt, "PLAY_UPLOAD identity mismatch")
+        code = receipt["version_code"]
+        require(re.fullmatch(r"[1-9][0-9]{0,9}", code) is not None and int(code) <= 2100000000,
+                "Invalid PLAY_UPLOAD version code")
+    return receipt
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--app",choices=sorted(APPS))
+    parser.add_argument("--lane",choices=sorted(LANES),default="qa")
     parser.add_argument("--source-sha",required=True)
     parser.add_argument("--zip",type=Path)
     parser.add_argument("--sha256")
     parser.add_argument("--canary",action="store_true")
+    parser.add_argument("--release-id",type=int)
+    parser.add_argument("--asset-id",type=int)
+    parser.add_argument("--output",type=Path)
     args=parser.parse_args()
+    require(args.canary or args.lane == "qa" or args.app == PLAY_APP, "Commercial lanes only support Tabletop")
+    fetch = args.output is not None or args.release_id is not None or args.asset_id is not None
+    if fetch:
+        require(args.lane == "play-unsigned" and args.app == PLAY_APP and not args.canary and
+                args.zip is None and args.output is not None and args.release_id is not None and
+                args.asset_id is not None and args.sha256 is not None,"Invalid unsigned fetch arguments")
+        require(not args.output.exists() and not args.output.is_symlink(),"Unsigned output already exists")
     client=Custody(os.environ.pop(TOKEN_ENV,""))
     run=os.environ.get("GITHUB_RUN_ID",""); attempt=os.environ.get("GITHUB_RUN_ATTEMPT","")
-    if args.canary:
+    if fetch:
+        # Same-directory temporary file, create final path exclusively after verification.
+        with tempfile.NamedTemporaryFile(mode="w+b",dir=args.output.parent,prefix=".unsigned-",delete=True) as f:
+            result=client.fetch_unsigned(args.app,args.source_sha,run,attempt,args.release_id,args.asset_id,args.sha256,f,
+                                         os.environ.get("GITHUB_WORKFLOW"))
+            os.link(f.name,args.output)
+    elif args.canary:
         require(not args.app and not args.zip and not args.sha256,"Canary cannot carry real files")
         f=io.BytesIO(b"App Factory synthetic private custody canary:"+secrets.token_hex(32).encode()+b"\n")
         size,sha=digest(f)
-        result=client.deliver("canary",args.source_sha,run,attempt,f,"synthetic-canary.txt",size,sha,canary=True)
+        name = "synthetic-canary.txt" if args.lane == "qa" else "synthetic-"+args.lane+"-canary.txt"
+        result=client.deliver("canary",args.source_sha,run,attempt,f,name,size,sha,canary=True,lane=args.lane)
     else:
         require(args.app and args.zip and args.sha256,"Missing verified ZIP metadata")
         require(args.zip.is_file(),"ZIP not found")
@@ -186,8 +322,10 @@ def main():
             size,sha=digest(f)
             require(sha==args.sha256,"ZIP SHA-256 mismatch")
             f.seek(0)
-            verify_bundle_zip(f, args.source_sha)
-            result=client.deliver(args.app,args.source_sha,run,attempt,f,args.app+"-qa.zip",size,sha)
+            if args.lane == "qa":
+                verify_bundle_zip(f, args.source_sha)
+            result=client.deliver(args.app,args.source_sha,run,attempt,f,args.app+"-"+args.lane+".zip",size,sha,
+                                  lane=args.lane,workflow=os.environ.get("GITHUB_WORKFLOW"))
     print(json.dumps(result,sort_keys=True))
 if __name__=="__main__":
     try: main()
