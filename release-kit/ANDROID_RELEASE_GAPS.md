@@ -37,3 +37,7 @@ Percorso INTERNAL esistente: `build-internal.yml` manuale su main protetto, acto
 - [ ] [Sessione fisica, schermate e video FGS](OWNER_QA_AND_FGS.md), secondo dispositivo e verifica distribuzione separata.
 - [ ] Privacy pubblica e in-app, traffico, autorizzazioni e comportamento backup/ripristino sul candidato finale; consenso alle dichiarazioni e verifica dei diritti.
 - [ ] [Prezzo, test e scheda](PLAY_LISTING_DRAFT.md), QA da Play e autorizzazione esplicita di rilascio. Il merge dei materiali non esegue questi passaggi.
+
+## Sorgente code 8 — preparazione tecnica, non firmato
+
+Il code 8 è un candidato sorgente proposto rispetto al massimo documentato 7. Prima di ogni firma occorre riconciliare il massimo effettivo installato, distribuito, caricato o riservato. Se il massimo è diverso da 7, non eseguire il workflow: aggiornare e revisionare la versione. Il code 7 resta l'unico APK/AAB INTERNAL attuale verificato, con la propria provenienza e senza ereditare prove per code 8. La lane commerciale proposta in [handoff](PLAY_UPLOAD_OWNER_HANDOFF.md) resta disabilitata fino a revisione, qualificazione, verifica Console e autorizzazione distinta. Nessuna firma, custodia commerciale reale, upload o pubblicazione eseguita.
