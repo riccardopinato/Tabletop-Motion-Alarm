@@ -23,4 +23,6 @@
     <string name="permission_notifications_body">Sie zeigen an, wann der Schutz aktiv ist und wann eine Bewegung erkannt wird.</string>
     <string name="permission_continue">Weiter</string>
     <string name="permission_cancel">Abbrechen</string>
+    <string name="about_policy_open">Datenschutzerklärung (Browser)</string>
+    <string name="about_policy_open_failed">Der Browser konnte nicht geöffnet werden. Kopiere den Link unten.</string>
 </resources>

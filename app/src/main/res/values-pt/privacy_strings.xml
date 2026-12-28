@@ -23,4 +23,6 @@
     <string name="permission_notifications_body">Servem para mostrar quando a proteção está ativa e quando é detetado movimento.</string>
     <string name="permission_continue">Continuar</string>
     <string name="permission_cancel">Cancelar</string>
+    <string name="about_policy_open">Política de privacidade (navegador)</string>
+    <string name="about_policy_open_failed">Não foi possível abrir o navegador. Copie a ligação abaixo.</string>
 </resources>

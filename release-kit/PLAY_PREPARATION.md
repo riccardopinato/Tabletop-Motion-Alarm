@@ -7,8 +7,14 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Manifest include FOREGROUND_SERVICE_SPECIAL_USE e CAMERA: descrivere avvio consapevole, scopo, stop, notifica e produrre video FGS reale.
 - [ ] Widget di armamento e blocco schermo facoltativo: dichiarare avvio esplicito, solo force-lock con consenso Android, revoca e limitazioni; collaudare su due dispositivi.
 - [ ] Allarme/sensori: non promettere protezione antifurto garantita, background permanente o funzionalità OEM non testate.
-- [x] Riconciliazione documentale source-only: README e Gradle indicano candidato sorgente 1.0.0 / versionCode 8, non firmato. Il code 7 resta il candidato INTERNAL già consegnato; prima di una nuova firma riconciliare il massimo effettivo e autorizzare il dispatch.
-- [x] Identità tecnica INTERNAL del code 7 verificata sui byte effettivi: source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, run 51722096834, [APK/AAB SHA-256, firma storica e limiti](ANDROID_RELEASE_GAPS.md). Nessun gate Play App Signing, distribuzione o fisico chiuso da questa verifica.
+- [x] Riconciliazione documentale: il candidato privato INTERNAL effettivamente consegnato è 1.0.0 / versionCode 8, source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`. Codici 4–7 storici. Il massimo documentato è almeno 8; prima di una nuova firma riconciliare il massimo effettivo e autorizzare il dispatch con code superiore.
+- [x] Percorso INTERNAL code 8 [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691) SUCCESS: identità e firma storica riportate nel run privato; [prove e limiti](ANDROID_RELEASE_GAPS.md). Verifica documentale, non nuova ispezione dei byte. Nessun gate Play App Signing, distribuzione Play o fisico chiuso da questa verifica.
+
+## Collegamento informativa pubblica — futuro candidato
+
+- URL informativa Tabletop: https://rp-digital-legal-portal.web.app/tabletop-motion-alarm.html (Legal Portal pubblicato; evidenza separata dal pacchetto Android).
+- Il sorgente successivo aggiunge in Info e privacy un collegamento HTTPS esterno con fallback copiabile, senza permesso INTERNET o WebView. Il candidato INTERNAL code 8 già consegnato **non include questo collegamento**.
+- Verificare su un nuovo candidato autorizzato con versionCode superiore, browser disponibile/non disponibile e pagina effettiva. Non promuove i gate Play, firma commerciale o Data Safety; non attesta modifiche retroattive al code 8.
 
 ## Standard comune per app monetizzabili
 - [ ] Identità legale Play, merchant/pagamenti, VAT/fisco/partita IVA da verificare con professionista; status trader e supporto.
@@ -19,7 +25,7 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Scheda titolo/descrizioni, screenshot da app reale, icona 512x512, feature graphic 1024x500, diritti commerciali.
 - [ ] Device QA, install da Play, revisori e supporto post-release; autorizzazione esplicita dell'owner prima del rilascio.
 
-Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_sync":false,"foreground_service":true,"sensitive_permissions":true}. Link legali null; nessun PASS.
+Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_sync":false,"foreground_service":true,"sensitive_permissions":true}. L'URL privacy pubblico è osservato per il solo INTERNAL code 8; il precedente PASS del gate privacy_public resta prova storica in manifest. Per il futuro candidato con collegamento in-app il gate torna NOT_VERIFIED fino a nuova riconciliazione dell'esatto artefatto. Gli altri gate non cambiano.
 
 ## Quick Launch — 15/12/2026
 
@@ -30,7 +36,7 @@ Source `fed2f15c79b934b626ef1ae3b264d1907d243216`: [Development checks PASS](htt
 - [Six storefront and release-note drafts](PLAY_LISTING_DRAFT.md) (not an assertion of runtime language parity).
 - [Privacy policy draft / not published](PRIVACY_POLICY_DRAFT.md).
 - [Owner QA, FGS declaration, recording procedure and Play decisions](OWNER_QA_AND_FGS.md).
-- [Current signed INTERNAL 1.0.0 (7)](ANDROID_RELEASE_GAPS.md), run 51722096834, includes #28 and has its own exact-source CI and private receipt. Code 6 is historical. Retain package and certificate continuity; never use uninstall/reinstall as update validation.
+- [Current signed INTERNAL 1.0.0 (8)](ANDROID_RELEASE_GAPS.md), run 52117039691, exact source and private delivery evidence. Includes #28 and the subsequent history-integrity correction. Codes 6–7 are historical. Retain package and candidate-specific certificate continuity; never use uninstall/reinstall as update validation.
 - [Compiled permissions, backup rules and candidate Data Safety answers](DATA_SAFETY_SOURCE_MATRIX.md). Profilo → Info e privacy is a summary: align retention, deletion, operator and contact with the final [public policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) before distribution.
 - [Asset specifications and provenance](store-assets/README.md). No runtime change or promotion of the 14 manifest gates.
 

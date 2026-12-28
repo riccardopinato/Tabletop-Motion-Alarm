@@ -16,7 +16,7 @@
     "sensitive_permissions": true
   },
   "links": {
-    "privacy_policy": null,
+    "privacy_policy": "https://rp-digital-legal-portal.web.app/tabletop-motion-alarm.html",
     "support": null,
     "account_deletion": null
   },
@@ -29,7 +29,12 @@
   "gates": {
     "privacy_public": {
       "status": "NOT_VERIFIED",
-      "evidence": []
+      "evidence": [
+        "https://github.com/riccardopinato/App-Factory-Core/blob/4e2a89aee0cc66833024adfd7093108ad66ca83c/release-kit/legal-portal/phase2/README.md#prima-pubblicazione-legale-osservata--28-dicembre-2026",
+        "OBSERVED_PUBLIC_HTTPS (Gate 5b), 2026-12-28T15:15:20.541Z, Firebase Hosting release 1798470920541000 / version 86ffc8cafdcbe8f6; anonymous HTTP 200 without redirect, approved policy HTML SHA-256 f778b26f9e3c7b7e3279010b65e5f8626f9019d150ec77952fde804799c228c4.",
+        "Scope: owner-reviewed public privacy policy for frozen INTERNAL 1.0.0 (8); source 476d5973cf37647e5f38a780b1b4fa582c47dc4a; AAB SHA-256 6e36bc5725d7b7227054a93aa6471690f4c8772dd323e670f81bb934dd1a75f7. This evidence is not legal professional or Store certification, does not verify in-app link or commercial AAB, and must be re-reviewed for any later candidate.",
+        "HISTORICAL_ONLY: the observed 2026-12-28 publication remains valid for frozen INTERNAL code 8/source 476d5973cf37647e5f38a780b1b4fa582c47dc4a. This future source changes the in-app link; re-review this privacy policy against the next exact authorized artifact before restoring PASS. No policy withdrawal or new publication is implied."
+      ]
     },
     "privacy_in_app": {
       "status": "NOT_VERIFIED",
