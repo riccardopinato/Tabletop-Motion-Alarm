@@ -23,6 +23,7 @@
     <string name="locale_notification_armed_title">Proteção ativa</string>
     <string name="locale_notification_armed_body">Mover o telemóvel fará disparar o alarme.</string>
     <string name="locale_sensor_missing">Acelerómetro indisponível.</string>
+    <string name="locale_calibration_timeout">A calibração dos sensores não foi concluída. Tenta novamente com o telemóvel imóvel.</string>
     <string name="locale_notification_sensor_error">Erro do sensor</string>
     <string name="locale_status_triggered">Movimento detetado!</string>
     <string name="locale_notification_triggered_title">⚠ Movimento detetado</string>
