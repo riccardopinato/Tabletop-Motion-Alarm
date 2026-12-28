@@ -10,6 +10,12 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [x] Riconciliazione documentale: il candidato privato INTERNAL effettivamente consegnato è 1.0.0 / versionCode 8, source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`. Codici 4–7 storici. Il massimo documentato è almeno 8; prima di una nuova firma riconciliare il massimo effettivo e autorizzare il dispatch con code superiore.
 - [x] Percorso INTERNAL code 8 [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691) SUCCESS: identità e firma storica riportate nel run privato; [prove e limiti](ANDROID_RELEASE_GAPS.md). Verifica documentale, non nuova ispezione dei byte. Nessun gate Play App Signing, distribuzione Play o fisico chiuso da questa verifica.
 
+## Collegamento informativa pubblica — futuro candidato
+
+- URL informativa Tabletop: https://rp-digital-legal-portal.web.app/tabletop-motion-alarm.html (Legal Portal pubblicato; evidenza separata dal pacchetto Android).
+- Il sorgente successivo aggiunge in Info e privacy un collegamento HTTPS esterno con fallback copiabile, senza permesso INTERNET o WebView. Il candidato INTERNAL code 8 già consegnato **non include questo collegamento**.
+- Verificare su un nuovo candidato autorizzato con versionCode superiore, browser disponibile/non disponibile e pagina effettiva. Non promuove i gate Play, firma commerciale o Data Safety; non attesta modifiche retroattive al code 8.
+
 ## Standard comune per app monetizzabili
 - [ ] Identità legale Play, merchant/pagamenti, VAT/fisco/partita IVA da verificare con professionista; status trader e supporto.
 - [ ] Package stabile, versione/certificato/AAB SHA, target SDK/API 36 quando applicabile, eventuale closed testing 12 tester/14 giorni.
@@ -19,7 +25,7 @@ PDF checklist 09/12/2026 sections 1–12. Snapshot 04bb247a736289eb85de7506ae7ab
 - [ ] Scheda titolo/descrizioni, screenshot da app reale, icona 512x512, feature graphic 1024x500, diritti commerciali.
 - [ ] Device QA, install da Play, revisori e supporto post-release; autorizzazione esplicita dell'owner prima del rilascio.
 
-Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_sync":false,"foreground_service":true,"sensitive_permissions":true}. Link legali null; nessun PASS.
+Flag provvisori: {"accounts":false,"ads":false,"in_app_purchases":false,"cloud_sync":false,"foreground_service":true,"sensitive_permissions":true}. L'URL privacy pubblico è osservato per il solo INTERNAL code 8; il precedente PASS del gate privacy_public resta prova storica in manifest. Per il futuro candidato con collegamento in-app il gate torna NOT_VERIFIED fino a nuova riconciliazione dell'esatto artefatto. Gli altri gate non cambiano.
 
 ## Quick Launch — 15/12/2026
 
