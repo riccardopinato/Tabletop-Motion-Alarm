@@ -1,6 +1,6 @@
 # Tabletop Motion Alarm — Store listing candidates
 
-Source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, app 1.0.0 (7); signed INTERNAL artifact [run 51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834) verified. Physical acceptance, Google Play release, screenshots and review remain pending. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 confirmed by owner, not activated in Play. Translations are storefront copy. No claim of full runtime parity in six languages.
+Source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`, app 1.0.0 (8); signed INTERNAL [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691) SUCCESS, privately delivered. Physical acceptance, Google Play release, screenshots and review remain pending. Category candidate: Tools; IARC questionnaire still owner-only. Paid upfront, no ads, subscription or proprietary account; EUR 4.99 confirmed by owner, not activated in Play. Translations are storefront copy. No claim of full runtime parity in six languages.
 
 ## it-IT
 
@@ -112,6 +112,6 @@ Release notes (132/500): Primeira versão: alarme de movimento, contagem decresc
 
 ## Internal handoff · not listing copy
 
-Code 7 includes #28 language resources and automatic checks (including events and alarm status in IT/EN/DE/ES/FR/PT), but exact-device language parity remains to be verified. No guarantee of theft prevention, OEM reliability, operation after force-stop, power-off or damage prevention. Device Admin is optional for screen lock only; verify real user consent and revocation. [Graphics](store-assets/README.md) require rights confirmation and the [real screenshots](OWNER_QA_AND_FGS.md). No private vault URL/path or artifact bytes are disclosed in this public-source document.
+Code 8 retains #28 language resources. Code 7 had automatic checks (including events and alarm status in IT/EN/DE/ES/FR/PT); exact-device language parity of code 8 remains to be verified. No guarantee of theft prevention, OEM reliability, operation after force-stop, power-off or damage prevention. Device Admin is optional for screen lock only; verify real user consent and revocation. [Graphics](store-assets/README.md) require rights confirmation and the [real screenshots](OWNER_QA_AND_FGS.md). No private vault URL/path or artifact bytes are disclosed in this public-source document.
 
 Keep the paid model locked in ROADMAP.md. Do not convert to free for testing: the [Play pricing rule](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) prevents changing a previously free app back to paid under the same package. [Play internal testers](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) can access a paid app without an upfront purchase; closed/open testers normally pay. The current GitHub INTERNAL artifact is **not** a Play internal test. Before invites verify account-specific production access, tester requirements and cost with the owner. No invitations, purchases, price changes or submissions.

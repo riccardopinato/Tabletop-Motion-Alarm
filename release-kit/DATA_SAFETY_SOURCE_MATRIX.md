@@ -2,7 +2,11 @@
 
 **NOT_VERIFIED lato Store.** Confronto tra sorgente `aa176c981ad3d5706d6f06a3799c52c4342418b4` e [APK/AAB INTERNAL code 5](ANDROID_RELEASE_GAPS.md); non è un'analisi di traffico né il modulo approvato. Percorsi Kotlin da `app/src/main/java/com/riccardopinato/tabletopalarm/`.
 
-## Differenza verificata sul candidato INTERNAL code 7 · 25/12/2026
+## Delta sorgente code 8 · 27/12/2026
+
+Source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`, private INTERNAL [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691). Confronto sorgente con code 7 `23bf4c1457cae89de6f8b46e5755a3d6506ace53`: nessuna modifica al manifest app, alle regole XML di backup o alle dipendenze; cambia versionCode. EventRepository: parser strict, FIFO, AtomicFile e readback dello stato committato prima della pubblicazione UI; conserva eventi illeggibili e non li tratta come cronologia vuota, trattiene add/clear, segnala historyUnavailable/clearFailed. Nessun nuovo dato o limite di conservazione introdotto (MAX_EVENTS=200). Fonte: data/EventRepository.kt, ui/screens/EventsScreen.kt, test EventRepositoryOrderingTest. [Development checks 52116502050](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52116502050) SUCCESS con testDebugUnitTest FROM-CACHE. Questa è riconciliazione sorgente; l'evidenza binaria di code 7 sotto è storica, non dimostra l'identità delle risorse compilate code 8, comportamento OEM, traffico, candidato commerciale o Data Safety PASS.
+
+## Differenza storica verificata sul candidato INTERNAL code 7 · 25/12/2026
 
 Source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, run [51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834), APK/AAB [impronte esatte](ANDROID_RELEASE_GAPS.md). Manifest APK decodificato conferma package, versione 1.0.0 (7), minSdk 26, targetSdk 37, assenza INTERNET e riferimenti `fullBackupContent` / `dataExtractionRules`; permessi sensore/torcia/FGS già inventariati. La differenza sorgente dal code 6 non cambia manifest, XML di backup o dipendenze; Gradle cambia soltanto versionCode, le modifiche a servizio/status sono localizzazioni. Nel bundle code 7:
 
@@ -17,7 +21,7 @@ Questi riscontri chiudono solo la verifica statica delle dichiarazioni tecniche 
 |---|---|---|
 | Accelerazione, rotazione se disponibile, soglie di movimento | Elaborazione sul telefono. Non solo RAM: valori di calibrazione e dettagli sintetici dell'evento possono essere persistiti. | sensor/MotionDetector.kt, service/AlarmForegroundService.kt |
 | Stato della sessione, fase, tempi, riferimento di avvio, baseline, rumore, uscite abilitate | SharedPreferences private e marcatore di generazione in noBackupFilesDir. Ripresa condizionata allo stesso avvio; pulizia al disarmo, possibile residuo in caso di errore di scrittura. Nessun recupero garantito dopo reboot. | data/SessionStateRepository.kt |
-| ID, orario, tipo, dettagli (anche sensibilità, rumore, accelerazione/rotazione) | events.json: fino agli ultimi 200 eventi, non 200 giorni. Eventi → Cancella. Scrittura locale best effort; log di errore generico se il salvataggio fallisce. | data/EventRepository.kt, ui/screens/EventsScreen.kt |
+| ID, orario, tipo, dettagli (anche sensibilità, rumore, accelerazione/rotazione) | events.json: fino agli ultimi 200 eventi, non 200 giorni. Eventi → Cancella. Storicamente scrittura locale best effort; dal code 8, parsing rigoroso e stato committato verificato prima della pubblicazione; preservazione e messaggio esplicito in caso di storico illeggibile o cancellazione fallita (delta sorgente sopra). | data/EventRepository.kt, ui/screens/EventsScreen.kt |
 | Countdown, sensibilità, uscite, scelta biometria, onboarding | DataStore settings: persistono finché modificati o rimossi, idonei a backup e trasferimento Android. La preferenza biometria non è il modello biometrico. | data/SettingsRepository.kt |
 | Verifica PIN e biometria facoltativa | DataStore security: sale e hash PBKDF2, non PIN in chiaro; sostituzione tramite Profilo. Biometria gestita da Android, l'app riceve l'esito. | data/SecurityRepository.kt, ui/TabletopAlarmRoot.kt |
 | Acquisto iniziale | Gestito da Google Play, senza registrazione proprietaria o livello di entitlement nell'app. Nessuna cancellazione dei registri Play tramite l'app. | ROADMAP.md, app/build.gradle.kts |
