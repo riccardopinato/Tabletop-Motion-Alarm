@@ -1,6 +1,6 @@
 # Tabletop Motion Alarm · una sessione per collaudo, immagini e video
 
-**Stato: da eseguire sul nuovo candidato INTERNAL code 7.** Firmato e identificato dal [run 51722096834](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/51722096834), source `23bf4c1457cae89de6f8b46e5755a3d6506ace53`, SHA APK `db73cd45c9c30b31a9dd52f8152d5025cc4017e73eaaa1a14068068cbd1fd964`. [Impronte e limiti della prova](ANDROID_RELEASE_GAPS.md). Il precedente code 6 ha solo una prova fisica preliminare, non comprende #28 e non sostituisce le prove code 7. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile; in caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova la distribuzione Play; l'upgrade resta una prova distinta da registrare. Il code 5 resta storico e privo di widget e blocco schermo.
+**Stato: da eseguire sul nuovo candidato INTERNAL code 8.** Firmato e identificato dal [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691), source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`; usare il pacchetto già consegnato privatamente e la relativa ricevuta per verificare l'impronta APK. [Evidenze e limiti](ANDROID_RELEASE_GAPS.md). Il precedente code 6 ha solo una prova fisica preliminare, non comprende #28 e non sostituisce le prove code 8; code 7 è storico. Prima di ogni aggiornamento: stesso package, firma compatibile e codice ammissibile; in caso di conflitto fermati, niente disinstallazione o rifirma. La sessione non prova la distribuzione Play; l'upgrade resta una prova distinta da registrare. Il code 5 resta storico e privo di widget e blocco schermo.
 
 ## Un solo passaggio sul telefono di prova
 
@@ -14,9 +14,9 @@ Usa un ambiente tranquillo, volume sicuro, dati sintetici e batteria OEM standar
 
 **Consegna unica:** 4 schermate originali, filmato, modello/Android, codice e impronta, tempi, esiti o anomalie. Per il listing telefono servono almeno 2 schermate reali, JPEG o PNG RGB senza alpha, 320–3840 px, lato lungo ≤2,3× il corto. Non forzare un rapporto diverso deformando la UI. Per i formati promozionali: 4 immagini 9:16 da almeno 1080×1920 se prodotte nativamente. [Specifiche](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
 
-## Matrice code 7 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
+## Matrice code 8 · widget, blocco e sensibilità (NOT VERIFIED fisicamente)
 
-Prima di riprendere la matrice: su una installazione di test compatibile, annotare SHA e versione del nuovo candidato, verificare onboarding (cinque passaggi, salta, indietro, testo leggibile) e schermata Allarme, senza armamento o concessioni automatiche. Catturare soltanto schermate effettive del nuovo APK con dati sintetici e lingua identificata; verificare IT/EN/DE/ES/FR/PT rispetto alla scheda Store. Non riutilizzare screenshot o video del code 6 come prova del code 7.
+Prima di riprendere la matrice: su una installazione di test compatibile, annotare SHA e versione del nuovo candidato, verificare onboarding (cinque passaggi, salta, indietro, testo leggibile) e schermata Allarme, senza armamento o concessioni automatiche. Catturare soltanto schermate effettive del nuovo APK con dati sintetici e lingua identificata; verificare IT/EN/DE/ES/FR/PT rispetto alla scheda Store. Non riutilizzare screenshot o video dei code 6–7 come prova del code 8.
 
 Ripetere su due modelli Android (ad es. Redmi/Samsung), con build/package/certificato/SHA annotati e dati sintetici. Verificare anche la configurazione predefinita con blocco facoltativo disattivato.
 
@@ -28,6 +28,7 @@ Ripetere su due modelli Android (ad es. Redmi/Samsung), con build/package/certif
 | Countdown annullato, calibrazione fallita, notifiche negate/canale disabilitato, background o recovery | Nessun nuovo blocco automatico; annotare separatamente lo stato dell'allarme e degli avvisi. |
 | Sensibilità media, superficie stabile, schermo bloccato/spento | Tre prove per modello: 10 minuti fermi, 0 falsi allarmi come criterio; un sollevamento per prova e un solo evento/allarme atteso (3/3). Registrare latenza, suono/vibrazione/flash consentiti, anomalie. |
 | PIN app errato poi corretto | PIN errato non disarma; quello corretto arresta avviso e rimuove la notifica. |
+| Cronologia: evento → chiusura/riapertura → Cancella → riavvio (solo eventi sintetici) | Ogni evento atteso della sequenza persistito una sola volta, cancellazione effettiva senza riapparizione; in caso di errore reale, preservare lo stato e segnalare l'errore. Nessuna iniezione distruttiva su dati personali. |
 | Consumo | Facoltativo confronto 30 min inattivo / 30 min armato con condizioni uguali; riportare letture e limiti dello strumento, non dedurre garanzie di autonomia. |
 
 Il secondo dispositivo Android per ripetibilità, la prova di interruzione/recupero nello stesso avvio, il riavvio a freddo, backup/ripristino e l'aggiornamento firmato restano separati. Una ripresa dopo interruzione non prova ripartenza dopo arresto forzato o reboot. Non imporre eccezioni batteria per far passare il primo test.

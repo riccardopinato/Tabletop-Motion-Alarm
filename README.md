@@ -3,7 +3,7 @@
 Native Android utility (Kotlin + Jetpack Compose) that arms a motion alarm while the phone is resting on a table.
 
 - Package: `com.riccardopinato.tabletopalarm`
-- Current source candidate: `1.0.0` (`versionCode 8` in Gradle; preparation only, no signed code 8 artifact). The last signed private INTERNAL QA candidate is code 7. Code 4–6 remain historical. See [release evidence](release-kit/ANDROID_RELEASE_GAPS.md). No signing until the actual maximum is reconciled and the exact dispatch is separately authorized.
+- Current signed private INTERNAL QA candidate: `1.0.0` (`versionCode 8`), exact source `476d5973cf37647e5f38a780b1b4fa582c47dc4a`; [run 52117039691](https://github.com/riccardopinato/Tabletop-Motion-Alarm/actions/runs/52117039691) and [release evidence](release-kit/ANDROID_RELEASE_GAPS.md). Codes 4–7 are historical. The INTERNAL package is not a Play upload or approval. No new signing before reconciliation of every issued/reserved code and exact authorization.
 - Android: minSdk 26 / targetSdk 37
 - Premium paid app, local-first, no ads, no subscription, no account, no backend.
 
