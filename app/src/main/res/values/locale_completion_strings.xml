@@ -23,6 +23,7 @@
     <string name="locale_notification_armed_title">Protezione attiva</string>
     <string name="locale_notification_armed_body">Il movimento del telefono farà scattare l\'allarme.</string>
     <string name="locale_sensor_missing">Accelerometro non disponibile.</string>
+    <string name="locale_calibration_timeout">Calibrazione sensori non completata. Riprova con il telefono fermo.</string>
     <string name="locale_notification_sensor_error">Errore sensore</string>
     <string name="locale_status_triggered">Movimento rilevato!</string>
     <string name="locale_notification_triggered_title">⚠ Movimento rilevato</string>

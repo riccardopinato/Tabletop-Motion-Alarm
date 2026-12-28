@@ -56,6 +56,7 @@ class AlarmForegroundService : Service() {
     }
 
     private var armingJob: Job? = null
+    private var calibrationTimeout: Job? = null
     private var motionDetector:
         MotionDetector? = null
     private var wakeLock:
@@ -222,6 +223,8 @@ class AlarmForegroundService : Service() {
         recordArmedEvent:
             Boolean = true
     ) {
+        calibrationTimeout?.cancel()
+        calibrationTimeout = null
         motionDetector?.stop()
 
         val detector =
@@ -237,6 +240,8 @@ class AlarmForegroundService : Service() {
                     if (AlarmStateStore.state.value.phase != AlarmPhase.CALIBRATING ||
                         !checkOutputs()
                     ) return@calibrated
+                    calibrationTimeout?.cancel()
+                    calibrationTimeout = null
                     if (!container.sessionStateRepository.savePhase(AlarmPhase.ARMED, outputs.mask, calibration)) {
                         failMonitoring(STORAGE_ERROR, R.string.locale_storage_error)
                         return@calibrated
@@ -332,6 +337,20 @@ class AlarmForegroundService : Service() {
             serviceScope.launch {
                 delay(2_000)
                 disarm()
+            }
+            return
+        }
+
+        // A registered sensor need not deliver samples. Bound the calibration
+        // phase, but leave existing armed monitoring behavior unchanged.
+        if (AlarmStateStore.state.value.phase == AlarmPhase.CALIBRATING) {
+            calibrationTimeout = serviceScope.launch {
+                delay(CALIBRATION_TIMEOUT_MS)
+                if (motionDetector === detector &&
+                    AlarmStateStore.state.value.phase == AlarmPhase.CALIBRATING
+                ) {
+                    failMonitoring("Calibrazione sensori non completata.", R.string.locale_calibration_timeout)
+                }
             }
         }
     }
@@ -451,6 +470,8 @@ class AlarmForegroundService : Service() {
         cancelAutoLock()
         armingJob?.cancel()
         armingJob = null
+        calibrationTimeout?.cancel()
+        calibrationTimeout = null
         outputCheck?.cancel()
         outputCheck = null
         motionDetector?.stop()
@@ -900,6 +921,7 @@ class AlarmForegroundService : Service() {
 
         private const val EXTRA_OUTPUTS = "allowed_outputs"
         private const val EXTRA_AUTO_LOCK_REQUEST = "auto_lock_request"
+        private const val CALIBRATION_TIMEOUT_MS = 10_000L
         private const val STORAGE_ERROR = "Impossibile salvare la sessione. Controlla la memoria."
 
         fun arm(context: Context, outputMask: Int, requestAutoLock: Boolean = false) {

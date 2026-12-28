@@ -23,6 +23,7 @@
     <string name="locale_notification_armed_title">Schutz aktiv</string>
     <string name="locale_notification_armed_body">Eine Bewegung des Telefons löst den Alarm aus.</string>
     <string name="locale_sensor_missing">Beschleunigungssensor nicht verfügbar.</string>
+    <string name="locale_calibration_timeout">Sensorkalibrierung nicht abgeschlossen. Versuche es erneut und halte das Telefon ruhig.</string>
     <string name="locale_notification_sensor_error">Sensorfehler</string>
     <string name="locale_status_triggered">Bewegung erkannt!</string>
     <string name="locale_notification_triggered_title">⚠ Bewegung erkannt</string>
