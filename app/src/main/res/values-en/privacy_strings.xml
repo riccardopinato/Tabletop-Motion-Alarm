@@ -23,4 +23,6 @@
     <string name="permission_notifications_body">These show when protection is active and when movement is detected.</string>
     <string name="permission_continue">Continue</string>
     <string name="permission_cancel">Cancel</string>
+    <string name="about_policy_open">Privacy policy (browser)</string>
+    <string name="about_policy_open_failed">The browser could not be opened. Copy the link below.</string>
 </resources>
