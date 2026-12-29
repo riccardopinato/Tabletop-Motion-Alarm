@@ -23,6 +23,7 @@
     <string name="locale_notification_armed_title">Protection active</string>
     <string name="locale_notification_armed_body">Tout mouvement du téléphone déclenchera l’alarme.</string>
     <string name="locale_sensor_missing">Accéléromètre indisponible.</string>
+    <string name="locale_calibration_timeout">L’étalonnage des capteurs n’a pas abouti. Réessayez en gardant le téléphone immobile.</string>
     <string name="locale_notification_sensor_error">Erreur du capteur</string>
     <string name="locale_status_triggered">Mouvement détecté !</string>
     <string name="locale_notification_triggered_title">⚠ Mouvement détecté</string>

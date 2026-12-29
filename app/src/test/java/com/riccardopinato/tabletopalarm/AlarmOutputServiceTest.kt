@@ -108,7 +108,7 @@ class AlarmOutputServiceTest {
         advance()
     }
 
-    private fun awaitSession() {
+    private fun awaitSensorRegistration() {
         // DataStore's first emission runs on IO, not the virtual main looper.
         val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
         while (sensors.listeners.isEmpty() && phase != AlarmPhase.TRIGGERED &&
@@ -118,6 +118,10 @@ class AlarmOutputServiceTest {
             advance(100)
             Thread.yield()
         }
+    }
+
+    private fun awaitSession() {
+        awaitSensorRegistration()
         repeat(40) { motion() }
     }
 
@@ -153,6 +157,39 @@ class AlarmOutputServiceTest {
         assertEquals(0, store.read()?.outputMask)
         assertNull(store.read()?.calibration)
         assertStopped()
+    }
+
+    @Test fun registeredSensorWithoutSamplesTimesOutFreshCalibration() {
+        configure(vibration = true)
+        AlarmForegroundService.arm(app, 2)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+        awaitSensorRegistration()
+        assertEquals(AlarmPhase.CALIBRATING, phase)
+        assertTrue(sensors.listeners.isNotEmpty())
+        advance(10_100)
+        assertRejected()
+    }
+
+    @Test fun lockedRecoveryWithoutCalibrationAndSamplesRetainsUnlockOnTimeout() {
+        configure(vibration = true)
+        assertTrue(store.savePhase(AlarmPhase.ARMED, 2, null))
+        service.onStartCommand(null, 0, 2)
+        awaitSensorRegistration()
+        assertEquals(AlarmPhase.CALIBRATING, phase)
+        assertTrue(AlarmStateStore.state.value.restoringLockedSession)
+        assertTrue(sensors.listeners.isNotEmpty())
+        advance(10_100)
+        assertLocked()
+    }
+
+    @Test fun successfulCalibrationCancelsItsDeadline() {
+        configure(vibration = true)
+        arm(2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        advance(10_100)
+        assertEquals(AlarmPhase.ARMED, phase)
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(sensors.listeners.isNotEmpty())
     }
 
     @Test fun revocationDuringCountdownCannotReachArmed() {

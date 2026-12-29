@@ -23,6 +23,7 @@
     <string name="locale_notification_armed_title">Protection active</string>
     <string name="locale_notification_armed_body">Moving the phone will trigger the alarm.</string>
     <string name="locale_sensor_missing">Accelerometer unavailable.</string>
+    <string name="locale_calibration_timeout">Sensor calibration did not complete. Try again with the phone still.</string>
     <string name="locale_notification_sensor_error">Sensor error</string>
     <string name="locale_status_triggered">Movement detected!</string>
     <string name="locale_notification_triggered_title">⚠ Movement detected</string>
