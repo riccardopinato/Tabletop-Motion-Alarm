@@ -90,6 +90,17 @@ class AlarmForegroundService : Service() {
         when (intent?.action) {
             ACTION_ARM -> beginArming(intent.getIntExtra(EXTRA_OUTPUTS, 0), intent.getStringExtra(EXTRA_AUTO_LOCK_REQUEST))
             ACTION_DISARM -> disarm()
+            ACTION_CANCEL_ARMING -> {
+                if (!cancelArmingIfUnprotected() &&
+                    (AlarmStateStore.state.value.phase == AlarmPhase.DISARMED ||
+                        AlarmStateStore.state.value.phase == AlarmPhase.OUTPUT_LOST)
+                ) {
+                    // A stale cancel may have started an otherwise idle
+                    // service. Do not clear any retained locked session.
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+            }
             null -> restorePersistedSession()
         }
 
@@ -336,7 +347,12 @@ class AlarmForegroundService : Service() {
 
             serviceScope.launch {
                 delay(2_000)
-                disarm()
+                // This timeout belongs only to the failed fresh detector.
+                if (motionDetector === detector &&
+                    AlarmStateStore.state.value.phase == AlarmPhase.ERROR
+                ) {
+                    cancelArmingIfUnprotected()
+                }
             }
             return
         }
@@ -507,6 +523,19 @@ class AlarmForegroundService : Service() {
             }
         }
         stopSelf()
+    }
+
+    private fun cancelArmingIfUnprotected(): Boolean {
+        val runtime = AlarmStateStore.state.value
+        // UI cancellation is not authentication. Recheck the live service
+        // phase because a countdown/calibration action may arrive after arming.
+        if (unlockRequired || runtime.restoringLockedSession) return false
+        if (runtime.phase != AlarmPhase.ARMING &&
+            runtime.phase != AlarmPhase.CALIBRATING &&
+            runtime.phase != AlarmPhase.ERROR
+        ) return false
+        disarm()
+        return true
     }
 
     private fun disarm() {
@@ -910,6 +939,9 @@ class AlarmForegroundService : Service() {
         private const val ACTION_DISARM =
             "com.riccardopinato.tabletopalarm.action.DISARM"
 
+        private const val ACTION_CANCEL_ARMING =
+            "com.riccardopinato.tabletopalarm.action.CANCEL_ARMING"
+
         private const val NOTIFICATION_ID =
             4101
 
@@ -944,13 +976,19 @@ class AlarmForegroundService : Service() {
         }
 
         fun disarm(context: Context) {
+            requestStop(context, ACTION_DISARM)
+        }
+
+        fun cancelArming(context: Context) {
+            requestStop(context, ACTION_CANCEL_ARMING)
+        }
+
+        private fun requestStop(context: Context, action: String) {
             val intent =
                 Intent(
                     context,
                     AlarmForegroundService::class.java
-                ).setAction(
-                    ACTION_DISARM
-                )
+                ).setAction(action)
 
             // Il disarmo viene richiesto dall'Activity visibile mentre
             // il servizio è già attivo. Non avviare un nuovo FGS solo
