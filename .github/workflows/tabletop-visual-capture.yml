@@ -74,18 +74,18 @@ jobs:
             [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
             git merge-base --is-ancestor "$PR_BASE_SHA" "$TABLETOP_SOURCE_SHA"
             python3 - <<'PY'
-            import os, subprocess
-            allowed = {
-                b".github/workflows/tabletop-visual-capture.yml",
-                b".github/scripts/capture-tabletop-screenshots.py",
-            }
-            changes = set(subprocess.check_output([
-                "git", "diff", "--no-renames", "--name-only", "-z",
-                os.environ["PR_BASE_SHA"], os.environ["TABLETOP_SOURCE_SHA"], "--"
-            ]).split(b"\0")) - {b""}
-            if not changes or not changes <= allowed:
-                raise RuntimeError("Screenshot PR may contain only the two screenshot harness files")
-            PY
+          import os, subprocess
+          allowed = {
+              b".github/workflows/tabletop-visual-capture.yml",
+              b".github/scripts/capture-tabletop-screenshots.py",
+          }
+          changes = set(subprocess.check_output([
+              "git", "diff", "--no-renames", "--name-only", "-z",
+              os.environ["PR_BASE_SHA"], os.environ["TABLETOP_SOURCE_SHA"], "--"
+          ]).split(b"\0")) - {b""}
+          if not changes or not changes <= allowed:
+              raise RuntimeError("Screenshot PR may contain only the two screenshot harness files")
+          PY
             # Verify that the executing workflow and script match the tested
             # PR head, even when Actions reports a generated merge revision.
             if ! git cat-file -e "$WORKFLOW_SHA^{commit}" 2>/dev/null; then
