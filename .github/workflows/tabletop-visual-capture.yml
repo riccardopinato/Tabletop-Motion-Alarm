@@ -1,0 +1,149 @@
+name: Tabletop — screenshot-only evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_source_sha:
+        description: Exact reviewed main SHA; no release or binary distribution
+        required: true
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/tabletop-visual-capture.yml'
+      - '.github/scripts/capture-tabletop-screenshots.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tabletop-screenshots-main
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TABLETOP_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      WORKFLOW_SHA: ${{ github.workflow_sha }}
+    steps:
+      - name: Require authorized public repository and exact event source
+        shell: bash
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_source_sha }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          [[ "$REPO_PRIVATE" == "false" ]]
+          [[ "$GITHUB_ACTOR" == "$GITHUB_REPOSITORY_OWNER" && "$GITHUB_TRIGGERING_ACTOR" == "$GITHUB_REPOSITORY_OWNER" ]]
+          [[ "$TABLETOP_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_WORKFLOW_SHA" == "$WORKFLOW_SHA" ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch)
+              [[ "$GITHUB_REF" == "refs/heads/main" ]]
+              [[ "$REQUESTED_SHA" == "$TABLETOP_SOURCE_SHA" && "$TABLETOP_SOURCE_SHA" == "$WORKFLOW_SHA" && "$GITHUB_SHA" == "$WORKFLOW_SHA" ]]
+              ;;
+            pull_request)
+              [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" && "$PR_BASE_REF" == "main" ]]
+              ;;
+            *) exit 1 ;;
+          esac
+
+      - name: Checkout exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TABLETOP_SOURCE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify exact source and PR harness-only scope
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$TABLETOP_SOURCE_SHA" ]]
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$PR_BASE_SHA" "$TABLETOP_SOURCE_SHA"
+            python3 - <<'PY'
+          import os, subprocess
+          allowed = {
+              b".github/workflows/tabletop-visual-capture.yml",
+              b".github/scripts/capture-tabletop-screenshots.py",
+          }
+          changes = set(subprocess.check_output([
+              "git", "diff", "--no-renames", "--name-only", "-z",
+              os.environ["PR_BASE_SHA"], os.environ["TABLETOP_SOURCE_SHA"], "--"
+          ]).split(b"\0")) - {b""}
+          if not changes or not changes <= allowed:
+              raise RuntimeError("Screenshot PR may contain only the two screenshot harness files")
+          PY
+            # Verify that the executing workflow and script match the tested
+            # PR head, even when Actions reports a generated merge revision.
+            if ! git cat-file -e "$WORKFLOW_SHA^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
+            fi
+            git diff --exit-code "$WORKFLOW_SHA" "$TABLETOP_SOURCE_SHA" -- .github/workflows/tabletop-visual-capture.yml .github/scripts/capture-tabletop-screenshots.py
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 9.3.1 (read-only existing cache)
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          gradle-version: '9.3.1'
+          cache-provider: basic
+          cache-read-only: true
+
+      - name: Validate screenshot evidence helpers (synthetic fixtures)
+        run: python3 .github/scripts/capture-tabletop-screenshots.py --self-test
+
+      - name: Build temporary debug APK in this job only
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Enable KVM as in existing Omni screenshot lane
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture actual screens from temporary build
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disk-size: 2048M
+          disable-animations: true
+          script: python3 .github/scripts/capture-tabletop-screenshots.py
+
+      - name: Publish only approved synthetic screenshot evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tabletop-visual-evidence-${{ env.TABLETOP_SOURCE_SHA }}
+          path: |
+            ${{ runner.temp }}/tabletop-visual-evidence/01-alarm-inactive.png
+            ${{ runner.temp }}/tabletop-visual-evidence/02-events-empty.png
+            ${{ runner.temp }}/tabletop-visual-evidence/03-profile-security.png
+            ${{ runner.temp }}/tabletop-visual-evidence/manifest.json
+          if-no-files-found: error
+          retention-days: 3
