@@ -237,11 +237,11 @@ fun AlarmScreen(
 
                     AlarmPhase.CALIBRATING ->
                         if (runtime.restoringLockedSession) onRequestDisarm()
-                        else AlarmForegroundService.disarm(context)
+                        else AlarmForegroundService.cancelArming(context)
 
                     AlarmPhase.ARMING,
                     AlarmPhase.ERROR ->
-                        AlarmForegroundService.disarm(context)
+                        AlarmForegroundService.cancelArming(context)
 
                     AlarmPhase.OUTPUT_LOST,
                     AlarmPhase.ARMED,

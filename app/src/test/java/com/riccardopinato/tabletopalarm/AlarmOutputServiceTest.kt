@@ -192,6 +192,61 @@ class AlarmOutputServiceTest {
         assertTrue(sensors.listeners.isNotEmpty())
     }
 
+    @Test fun delayedFreshCancelCannotDisarmAfterArmed() {
+        configure(vibration = true)
+        AlarmForegroundService.arm(app, 2)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+        assertEquals(AlarmPhase.ARMING, phase)
+
+        // Capture the same unauthenticated cancellation command as the UI,
+        // but deliver it only after calibration has durably entered ARMED.
+        AlarmForegroundService.cancelArming(app)
+        val delayed = checkNotNull(shadowOf(app).nextStartedService)
+        awaitSession()
+        assertEquals(AlarmPhase.ARMED, phase)
+        assertEquals(AlarmPhase.ARMED, store.read()?.phase)
+
+        service.onStartCommand(delayed, 0, 2)
+        assertEquals(AlarmPhase.ARMED, phase)
+        assertEquals(AlarmPhase.ARMED, store.read()?.phase)
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(sensors.listeners.isNotEmpty())
+
+        // The authorized disarm command remains distinct and functional.
+        disarmViaCommand()
+        assertRejected()
+    }
+
+    @Test fun freshCountdownCancelStillStopsProtectionSetup() {
+        configure(vibration = true)
+        AlarmForegroundService.arm(app, 2)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+        assertEquals(AlarmPhase.ARMING, phase)
+        AlarmForegroundService.cancelArming(app)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 2)
+        assertRejected()
+    }
+
+    @Test fun cancelCannotDisarmLockedRecoveryCalibration() {
+        configure(vibration = true)
+        assertTrue(store.savePhase(AlarmPhase.ARMED, 2, null))
+        service.onStartCommand(null, 0, 1)
+        awaitSensorRegistration()
+        assertEquals(AlarmPhase.CALIBRATING, phase)
+        assertTrue(AlarmStateStore.state.value.restoringLockedSession)
+
+        AlarmForegroundService.cancelArming(app)
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 2)
+        assertEquals(AlarmPhase.CALIBRATING, phase)
+        assertTrue(AlarmStateStore.state.value.restoringLockedSession)
+        assertEquals(AlarmPhase.ARMED, store.read()?.phase)
+        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(sensors.listeners.isNotEmpty())
+
+        disarmViaCommand()
+        assertRejected()
+    }
+
     @Test fun revocationDuringCountdownCannotReachArmed() {
         flashHardware()
         configure(flash = true)
