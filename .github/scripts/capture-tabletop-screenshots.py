@@ -112,12 +112,23 @@ def expected_identity(gradle_source):
 
 
 def verified_debug_digest(cert_info):
-    certs = re.findall(r"^Signer #(\d+) certificate SHA-256 digest:\s*([0-9a-fA-F]{64})\s*$", cert_info, re.MULTILINE)
-    dns = re.findall(r"^Signer #(\d+) certificate DN:\s*([^\r\n]+)$", cert_info, re.MULTILINE)
-    require(len(certs) == 1 and certs[0][0] == "1", "Expected one verified APK certificate")
-    require(len(dns) == 1 and dns[0][0] == "1" and re.search(r"(?:^|,\s*)CN=Android Debug(?:,|$)", dns[0][1]), "Expected only ephemeral Android debug signer")
-    return certs[0][1].lower()
-
+    # AOSP apksigner renamed signer labels for newer signature schemes.
+    # Count every certificate record first; do not silently ignore unknown
+    # or additional labels (rotation, hybrid signers, source stamps).
+    certs = re.findall(r"^([^\r\n]+) certificate SHA-256 digest:[ \t]*([^\r\n]*)$", cert_info, re.MULTILINE)
+    dns = re.findall(r"^([^\r\n]+) certificate DN:[ \t]*([^\r\n]*)$", cert_info, re.MULTILINE)
+    require(len(certs) == 1 and len(dns) == 1, "Expected exactly one certificate digest and DN")
+    signer, fingerprint = certs[0]
+    dn_signer, dn = dns[0]
+    single_signer_label = (
+        r"(?:Signer #1|V[12] Signer:|"
+        r"V3\.0 Signer:(?: \(minSdkVersion=\d+, maxSdkVersion=\d+\))?)"
+    )
+    require(signer == dn_signer and re.fullmatch(single_signer_label, signer),
+            "Unsupported or inconsistent APK signer label")
+    require(re.fullmatch(r"[0-9a-fA-F]{64}", fingerprint.strip()), "Invalid APK certificate digest")
+    require(re.search(r"(?:^|,\s*)CN=Android Debug(?:,|$)", dn), "Expected only ephemeral Android debug signer")
+    return fingerprint.strip().lower()
 
 def verify_badging(badging, expected):
     observed = re.findall(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.MULTILINE)
@@ -327,8 +338,18 @@ def self_test():
     else:
         raise RuntimeError("Ambiguous source version accepted")
     cert_fixture = "Signer #1 certificate DN: CN=Android Debug, O=Android, C=US\nSigner #1 certificate SHA-256 digest: " + "A" * 64 + "\n"
-    require(verified_debug_digest(cert_fixture) == "a" * 64, "Debug signer parser failed")
-    for invalid in ("", cert_fixture.replace("Android Debug", "Commercial"), cert_fixture + "Signer #2 certificate SHA-256 digest: " + "b" * 64 + "\n"):
+    for label in ("Signer #1", "V1 Signer:", "V2 Signer:",
+                  "V3.0 Signer:", "V3.0 Signer: (minSdkVersion=28, maxSdkVersion=2147483647)"):
+        require(verified_debug_digest(cert_fixture.replace("Signer #1", label)) == "a" * 64,
+                "Debug signer parser failed: " + label)
+    for invalid in ("", cert_fixture.replace("Android Debug", "Commercial"),
+                    cert_fixture + "Signer #2 certificate SHA-256 digest: " + "b" * 64 + "\n",
+                    cert_fixture + "V3.1 Signer: (minSdkVersion=33, maxSdkVersion=2147483647) certificate DN: CN=Android Debug\n",
+                    cert_fixture.replace("Signer #1", "Unknown Signer"),
+                    cert_fixture.replace("Signer #1 certificate DN", "V2 Signer: certificate DN"),
+                    cert_fixture.replace("Signer #1", "V3.2 Hybrid Classical Signer:"),
+                    cert_fixture.replace("A" * 64, "A" * 63),
+                    cert_fixture + "Source Stamp Signer certificate SHA-256 digest: " + "c" * 64 + "\n"):
         try:
             verified_debug_digest(invalid)
         except RuntimeError:
